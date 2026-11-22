@@ -6,70 +6,45 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Plain PHP 7.4+ landing page — no build step, no npm, no framework. Single monolithic CSS file (`assets/css/styles.css`). No JavaScript.
+Tinnitus Tone Lab — plain PHP 8 + one vanilla JS file (Web Audio API). No build step, no npm, no framework.
+One codebase serves two domains; the request host picks the brand:
+
+| Host | Brand | Locale |
+|---|---|---|
+| neurowellnessdojo.com | Neuro Wellness Dojo (slate/violet) | en-US |
+| neuroherodojo.co.nz | Neuro Hero Dojo (Oceania: Pacific navy, pounamu, kowhai) | en-NZ |
+
+The former Dr. Clemans referral landing page is archived at tag `archive/referral-landing-2026-11-23`
+(branch `archive/referral-landing`). Live server copy: `peecbiz@peec.biz:~/archive/neurowellnessdojo.com-live-2026-11-23.tgz`.
+
+## Layout
+
+```
+index.php            Tone Lab page (markup + brand text)
+privacy.php, 404.php
+robots.php, sitemap.php   per-host; .htaccess rewrites robots.txt / sitemap.xml to them
+includes/brand.php   NWD_BRANDS table, nwd_brand() host lookup, nwd_url(), e()
+includes/head.php    <head>, canonical + hreflang, header
+includes/footer.php  footer, cross-link to the other region
+assets/css/styles.css  brand tokens on html[data-brand], tool styles
+assets/js/tonelab.js   audio engine + tabs; sound-name overrides come from #tt-brand JSON
+```
+
+- Add or change brand text in `includes/brand.php` only.
+- `?brand=nz` previews the NZ brand on localhost; production hosts ignore it.
+- User data stays in browser localStorage. There are no forms, no email, no config.php.
 
 ## Deployment
+
+Both domains share the docroot `public_html/neurowellnessdojo.com/` on peec.biz (cPanel addon domains).
 
 ```bash
 ./sync.sh --remote peec.biz
 ```
 
-`sync.sh` auto-detects the site name from its directory (`SITE_NAME`) and sets all remote paths accordingly — works for any site in `~/projects/<domain>/`. Uses `~/.ssh/quantumaikido_ed25519`.
+## Tests
 
-## Configuration
-
-```bash
-cp config.example.php config.php
-# Edit config.php with actual values (gitignored)
-```
-
-`config.php` returns a PHP array consumed by every page via `require`. It is never source-controlled. The keys are: `intake_email`, `mail_from`, `mail_from_name`, `sheets_webhook_url`, `site_url`, `variant_cookie`, `variant_cookie_ttl`, `maintenance`.
-
-## Architecture
-
-### Request flow
-
-```
-index.php (or contact.php)
-  → includes/head.php      # session_start, CSRF token generation, HTML <head>
-  → includes/variant.php   # sticky A/B cookie assignment
-  → (form submitted) → submit.php
-      → CSRF validation
-      → honeypot check (silent success if triggered)
-      → rate limit (1 submission / 60 s per session)
-      → nwd_send_mail() via PHP mail()
-      → optional POST to Google Apps Script webhook → Sheet row appended
-      → redirect to thank-you.php
-  → includes/footer.php
-```
-
-### A/B testing (`includes/variant.php`)
-
-`nwd_variant()` returns `'A'` or `'B'` based on a sticky cookie. `nwd_terms()` returns variant-specific word swaps (somatic vs. mind/body language). Variant is set on first visit and held for one year.
-
-### Email (`includes/mail.php`)
-
-- `nwd_send_mail()` — thin wrapper around PHP `mail()` with consistent headers
-- `nwd_notify_visit()` — emails intake address on page visit; throttled to once per session
-
-### Sheet logging (`apps-script.gs`)
-
-Google Apps Script webhook deployed separately. Receives POST from `submit.php`, appends a row: `timestamp | name | email | message | variant`. `sheets_webhook_url` in config must point to the published script URL.
-
-### Security controls in `submit.php`
-
-- CSRF token (generated in `head.php`, burned on success)
-- Honeypot hidden field (bot hit → silent success, no email sent)
-- Session-based rate limit: one real submission per 60 seconds
-- `filter_var($email, FILTER_VALIDATE_EMAIL)` on the email field
-
-### Apache config (`.htaccess`)
-
-- Denies direct access to `config.php` and `includes/`
-- Enables HTTPS redirect (commented out; uncomment after SSL install)
-- Routes unknown paths to `404.php`
-- Caches CSS assets for 7 days
-
+`pytest` — starts `php -S`, checks both brands via the Host header, robots/sitemap, and a Playwright smoke test.
 
 ## Global conventions (apply to every project)
 

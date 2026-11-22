@@ -1,18 +1,20 @@
 """
-Local integration tests for neurowellnessdojo.com.
+Local integration tests for the Tinnitus Tone Lab (neurowellnessdojo.com + neuroherodojo.co.nz).
 
-Requires: pip install pytest requests
+Requires: pip install pytest requests  (playwright optional, for the browser smoke test)
 Run with: pytest tests/ from the project root.
 
-Starts a PHP built-in server against the local site root.
-Note: .htaccess rules (deny config.php, deny includes/) are not enforced
-by php -S — those protections are server-only and not tested here.
+Starts a PHP built-in server against the site root. The Host header picks the brand.
+.htaccess rules (robots.txt/sitemap.xml rewrites, redirects, denies) are server-only
+and not exercised here; robots.php and sitemap.php are tested directly.
 """
 
-import re
+import os
+import shutil
 import subprocess
 import time
-import os
+import xml.etree.ElementTree as ET
+
 import pytest
 import requests
 
@@ -20,6 +22,8 @@ SITE_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORT = 8765
 BASE = f"http://localhost:{PORT}"
 PHP_ERROR_MARKERS = ("Fatal error", "Parse error", "Warning:", "Notice:", "Deprecated:")
+US = "neurowellnessdojo.com"
+NZ = "neuroherodojo.co.nz"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -37,121 +41,124 @@ def php_server():
     proc.wait()
 
 
-def has_php_errors(text: str) -> bool:
-    return any(m in text for m in PHP_ERROR_MARKERS)
+def get(path, host=None):
+    headers = {"Host": host} if host else {}
+    r = requests.get(f"{BASE}{path}", headers=headers)
+    assert not any(m in r.text for m in PHP_ERROR_MARKERS), r.text[:500]
+    return r
 
 
-def csrf_from(html: str) -> str | None:
-    m = re.search(r'name="csrf"\s+value="([^"]+)"', html)
-    return m.group(1) if m else None
+# --- Brand selection --------------------------------------------------------
 
-
-# ---------------------------------------------------------------------------
-# Page rendering
-# ---------------------------------------------------------------------------
-
-def test_home_200():
-    r = requests.get(f"{BASE}/")
+def test_us_home():
+    r = get("/", US)
     assert r.status_code == 200
-    assert not has_php_errors(r.text)
-    assert "Neuro Wellness Dojo" in r.text
+    assert 'lang="en-US"' in r.text and 'data-brand="us"' in r.text
+    assert "Neuro Wellness Dojo" in r.text and "Tinnitus Tone Lab" in r.text
+    assert "Kia ora" not in r.text and "0800 611 116" not in r.text
+    assert "randomly labeled" in r.text
+    assert 'rel="canonical" href="https://neurowellnessdojo.com/"' in r.text
 
 
-def test_home_shows_code_gate_when_locked():
-    r = requests.get(f"{BASE}/")
-    assert "access_code" in r.text
-    assert "Referral code" in r.text
-
-
-def test_home_unlocks_with_correct_code():
-    s = requests.Session()
-    r = s.post(f"{BASE}/", data={"access_code": "DrClemans"})
+def test_nz_home():
+    r = get("/", NZ)
     assert r.status_code == 200
-    assert not has_php_errors(r.text)
-    assert "Request your free session" in r.text
+    assert 'lang="en-NZ"' in r.text and 'data-brand="nz"' in r.text
+    assert "Neuro Hero Dojo" in r.text and "Aotearoa" in r.text
+    assert "Kia ora." in r.text
+    assert "0800 611 116" in r.text and 'href="tel:0800611116"' in r.text
+    assert "111" in r.text and "GP" in r.text
+    assert "randomly labelled" in r.text
+    assert "Coastal surf" in r.text  # sound-name override passed to JS
+    assert 'rel="canonical" href="https://neuroherodojo.co.nz/"' in r.text
 
 
-def test_home_shows_error_on_wrong_code():
-    s = requests.Session()
-    r = s.post(f"{BASE}/", data={"access_code": "wrong"})
-    assert r.status_code == 200
-    assert "wasn't recognized" in r.text
+def test_www_host_maps_to_brand():
+    assert 'data-brand="nz"' in get("/", "www." + NZ).text
 
 
-def test_contact_200():
-    r = requests.get(f"{BASE}/contact.php")
-    assert r.status_code == 200
-    assert not has_php_errors(r.text)
-    assert "Contact" in r.text
+def test_hreflang_cross_links_on_both():
+    for host in (US, NZ):
+        t = get("/", host).text
+        assert 'hreflang="en-US" href="https://neurowellnessdojo.com/"' in t
+        assert 'hreflang="en-NZ" href="https://neuroherodojo.co.nz/"' in t
+        assert 'hreflang="x-default"' in t
 
 
-def test_contact_has_intake_form():
-    r = requests.get(f"{BASE}/contact.php")
-    assert 'name="name"' in r.text
-    assert 'name="email"' in r.text
-    assert 'name="csrf"' in r.text
+def test_brand_override_only_off_production():
+    assert 'data-brand="nz"' in get("/?brand=nz").text
+    assert 'data-brand="us"' in get("/?brand=nz", US).text
 
 
-def test_privacy_200():
-    r = requests.get(f"{BASE}/privacy.php")
-    assert r.status_code == 200
-    assert not has_php_errors(r.text)
-    assert "Privacy" in r.text
+def test_old_referral_content_is_gone():
+    t = get("/", US).text
+    assert "Clemans" not in t and "access_code" not in t and "<form" not in t
 
 
-def test_thankyou_200():
-    r = requests.get(f"{BASE}/thank-you.php")
-    assert r.status_code == 200
-    assert not has_php_errors(r.text)
-    assert "Thanks" in r.text
+# --- Other pages -------------------------------------------------------------
+
+def test_privacy_both_brands():
+    us, nz = get("/privacy.php", US), get("/privacy.php", NZ)
+    assert us.status_code == nz.status_code == 200
+    assert "local storage" in us.text
+    assert "Privacy Act 2020" in nz.text and "Privacy Act 2020" not in us.text
 
 
-def test_404_page_returns_404():
-    r = requests.get(f"{BASE}/404.php")
+def test_404_status():
+    r = get("/404.php", NZ)
     assert r.status_code == 404
-    assert not has_php_errors(r.text)
-    assert "Page not found" in r.text
+    assert "noindex" in r.text and "Neuro Hero Dojo" in r.text
 
 
-# ---------------------------------------------------------------------------
-# submit.php security
-# ---------------------------------------------------------------------------
-
-def test_submit_rejects_get():
-    r = requests.get(f"{BASE}/submit.php")
-    assert r.status_code == 405
+def test_robots_per_host():
+    assert "Sitemap: https://neuroherodojo.co.nz/sitemap.xml" in get("/robots.php", NZ).text
+    assert "Sitemap: https://neurowellnessdojo.com/sitemap.xml" in get("/robots.php", US).text
 
 
-def test_submit_rejects_missing_csrf():
-    r = requests.post(f"{BASE}/submit.php", data={
-        "name": "Test",
-        "email": "test@example.com",
-        "variant": "A",
-    })
-    assert r.status_code == 400
+def test_sitemap_per_host_is_valid_xml():
+    for host in (US, NZ):
+        r = get("/sitemap.php", host)
+        root = ET.fromstring(r.content)
+        ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+        locs = [l.text for l in root.findall("s:url/s:loc", ns)]
+        assert locs == [f"https://{host}/", f"https://{host}/privacy.php"]
 
 
-def test_submit_rejects_wrong_csrf():
-    r = requests.post(f"{BASE}/submit.php", data={
-        "csrf": "deadbeef00000000",
-        "name": "Test",
-        "email": "test@example.com",
-        "variant": "A",
-    })
-    assert r.status_code == 400
+def test_assets_served():
+    assert get("/assets/css/styles.css").status_code == 200
+    assert get("/assets/js/tonelab.js").status_code == 200
 
 
-def test_honeypot_gives_silent_redirect():
-    s = requests.Session()
-    page = s.get(f"{BASE}/contact.php")
-    csrf = csrf_from(page.text)
-    assert csrf is not None, "No CSRF token found on contact page"
-    r = s.post(f"{BASE}/submit.php", data={
-        "csrf": csrf,
-        "name": "Bot",
-        "email": "bot@example.com",
-        "variant": "A",
-        "website": "http://spam.com",  # honeypot field filled
-    }, allow_redirects=False)
-    assert r.status_code == 302
-    assert "/thank-you.php" in r.headers.get("Location", "")
+@pytest.mark.skipif(not shutil.which("node"), reason="node not installed")
+def test_js_syntax():
+    subprocess.run(["node", "--check", os.path.join(SITE_ROOT, "assets/js/tonelab.js")], check=True)
+
+
+# --- Browser smoke test --------------------------------------------------------
+
+def test_browser_smoke():
+    pw = pytest.importorskip("playwright.sync_api")
+    with pw.sync_playwright() as p:
+        try:
+            browser = p.chromium.launch(args=["--autoplay-policy=no-user-gesture-required"])
+        except Exception as exc:  # browser binaries missing
+            pytest.skip(f"chromium unavailable: {exc}")
+        page = browser.new_page(viewport={"width": 390, "height": 844})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(f"{BASE}/?brand=nz")
+        page.click("#m-play")
+        assert page.inner_text("#m-play").startswith("■")
+        page.click("#stop")
+        page.click("nav#tabs button[data-tab=explore]")
+        assert page.is_visible("#tab-explore")
+        assert "Coastal surf" in page.inner_text("#e-sounds")
+        page.click("#e-play")
+        page.wait_for_timeout(300)
+        page.click("#e-save")
+        page.click("nav#tabs button[data-tab=results]")
+        assert "Pink noise" in page.inner_text("#res-mask")
+        # no horizontal scroll at phone width
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+        browser.close()
+        assert errors == []

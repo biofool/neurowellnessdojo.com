@@ -161,7 +161,7 @@ local-descriptions, llm-context, answers, bx, search). They require a
 
 - **Stack:** Plain PHP 7.4+ landing page — no build step, no npm, no framework, no JavaScript. Single monolithic CSS file (`assets/css/styles.css`).
 - **Deploy:** `./sync.sh --remote peec.biz` — `sync.sh` auto-detects the site name from its directory and sets remote paths accordingly. Uses `~/.ssh/quantumaikido_ed25519`.
-- **Config:** `config.php` is gitignored and never source-controlled. Copy from `config.example.php` and edit with actual values. Returns a PHP array consumed by every page via `require`.
+- **Config:** none. Brand text and settings live in `includes/brand.php`.
 - See `CLAUDE.md` for full architecture details (request flow, A/B testing, email, sheet logging, security controls, Apache config).
 
 ### Cloud strategy — CloudManagement coordination

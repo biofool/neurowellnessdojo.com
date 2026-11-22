@@ -1,17 +1,15 @@
-</main>
-
-<footer role="contentinfo">
-    <div class="container">
-        <div class="footer-bottom">
-            <div class="footer-legal">
-                <a href="/privacy.php">Privacy</a>
-                <span class="footer-legal-separator"></span>
-                <a href="mailto:coach@neurowellnessdojo.com">coach@neurowellnessdojo.com</a>
-            </div>
-            <div class="footer-copyright-line">&copy; <?= date('Y') ?> Neuro Wellness Dojo</div>
-        </div>
-    </div>
+<?php
+$b = nwd_brand();
+$other = $b['other'];
+?>
+<footer class="site-foot">
+  <p>A self-exploration tool, not a diagnosis or treatment. See <?= e($b['doctor']) ?> about any change in your hearing.</p>
+  <p>
+    <a href="/privacy.php">Privacy</a> &middot;
+    <a href="<?= e(nwd_url($other[0], '/')) ?>" hreflang="<?= e(NWD_BRANDS[$other[0]]['lang']) ?>"><?= e($other[1]) ?></a>
+  </p>
+  <p>&copy; <?= date('Y') ?> <?= e($b['name']) ?></p>
 </footer>
-
+</div>
 </body>
 </html>
