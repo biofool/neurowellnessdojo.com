@@ -23,7 +23,7 @@ include __DIR__ . '/includes/head.php';
 <?php if ($b['privacy_law']): ?>
   <p><?= e($b['privacy_law']) ?></p>
 <?php endif; ?>
-  <p><a href="/">Back to the Tone Lab</a></p>
+  <p><a href="/tinnitus/tinnitus_tonelab">Back to the Tone Lab</a></p>
 </section>
 </main>
 <?php include __DIR__ . '/includes/footer.php'; ?>

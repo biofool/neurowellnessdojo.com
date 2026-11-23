@@ -24,6 +24,9 @@ BASE = f"http://localhost:{PORT}"
 PHP_ERROR_MARKERS = ("Fatal error", "Parse error", "Warning:", "Notice:", "Deprecated:")
 US = "neurowellnessdojo.com"
 NZ = "neuroherodojo.co.nz"
+# php -S ignores .htaccess, so request the file behind the clean URL
+# /tinnitus/tinnitus_tonelab directly.
+LAB = "/tinnitus/tinnitus_tonelab.php"
 
 
 @pytest.fixture(scope="session", autouse=True)
@@ -50,18 +53,18 @@ def get(path, host=None):
 
 # --- Brand selection --------------------------------------------------------
 
-def test_us_home():
-    r = get("/", US)
+def test_us_tonelab():
+    r = get(LAB, US)
     assert r.status_code == 200
     assert 'lang="en-US"' in r.text and 'data-brand="us"' in r.text
     assert "Neuro Wellness Dojo" in r.text and "Tinnitus Tone Lab" in r.text
     assert "Kia ora" not in r.text and "0800 611 116" not in r.text
     assert "randomly labeled" in r.text
-    assert 'rel="canonical" href="https://neurowellnessdojo.com/"' in r.text
+    assert 'rel="canonical" href="https://neurowellnessdojo.com/tinnitus/tinnitus_tonelab"' in r.text
 
 
-def test_nz_home():
-    r = get("/", NZ)
+def test_nz_tonelab():
+    r = get(LAB, NZ)
     assert r.status_code == 200
     assert 'lang="en-NZ"' in r.text and 'data-brand="nz"' in r.text
     assert "Neuro Hero Dojo" in r.text and "Aotearoa" in r.text
@@ -70,29 +73,58 @@ def test_nz_home():
     assert "111" in r.text and "GP" in r.text
     assert "randomly labelled" in r.text
     assert "Coastal surf" in r.text  # sound-name override passed to JS
-    assert 'rel="canonical" href="https://neuroherodojo.co.nz/"' in r.text
+    assert 'rel="canonical" href="https://neuroherodojo.co.nz/tinnitus/tinnitus_tonelab"' in r.text
 
 
 def test_www_host_maps_to_brand():
-    assert 'data-brand="nz"' in get("/", "www." + NZ).text
+    assert 'data-brand="nz"' in get(LAB, "www." + NZ).text
 
 
 def test_hreflang_cross_links_on_both():
     for host in (US, NZ):
-        t = get("/", host).text
-        assert 'hreflang="en-US" href="https://neurowellnessdojo.com/"' in t
-        assert 'hreflang="en-NZ" href="https://neuroherodojo.co.nz/"' in t
+        t = get(LAB, host).text
+        assert 'hreflang="en-US" href="https://neurowellnessdojo.com/tinnitus/tinnitus_tonelab"' in t
+        assert 'hreflang="en-NZ" href="https://neuroherodojo.co.nz/tinnitus/tinnitus_tonelab"' in t
         assert 'hreflang="x-default"' in t
 
 
 def test_brand_override_only_off_production():
-    assert 'data-brand="nz"' in get("/?brand=nz").text
-    assert 'data-brand="us"' in get("/?brand=nz", US).text
+    assert 'data-brand="nz"' in get(LAB + "?brand=nz").text
+    assert 'data-brand="us"' in get(LAB + "?brand=nz", US).text
 
 
 def test_old_referral_content_is_gone():
-    t = get("/", US).text
+    t = get("/", US).text + get(LAB, US).text
     assert "Clemans" not in t and "access_code" not in t and "<form" not in t
+
+
+def test_how_it_works_is_under_the_headline():
+    t = get(LAB, US).text
+    h1, how, tabs = t.index("<h1>Tinnitus Tone Lab</h1>"), t.index("How the Tone Lab works"), t.index('<nav id="tabs">')
+    assert h1 < t.index("Find which sounds ease your tinnitus.") < t.index("Saved on this device only") < how < tabs
+    assert t.count("How the Tone Lab works") == 1
+    assert "Copy your log as CSV to share with your clinician." in t
+
+
+def test_home_is_neurowellness_hub():
+    for host in (US, NZ):
+        r = get("/", host)
+        assert r.status_code == 200
+        assert "Neurowellness" in r.text
+        assert 'href="/tinnitus/"' in r.text and 'href="/tinnitus/tinnitus_tonelab"' in r.text
+        assert 'id="tabs"' not in r.text
+        assert f'rel="canonical" href="https://{host}/"' in r.text
+
+
+def test_tinnitus_topic_page():
+    us, nz = get("/tinnitus/", US), get("/tinnitus/", NZ)
+    assert us.status_code == nz.status_code == 200
+    for r, host in ((us, US), (nz, NZ)):
+        assert "<h1>Tinnitus</h1>" in r.text
+        assert 'href="/tinnitus/tinnitus_tonelab"' in r.text
+        assert f'rel="canonical" href="https://{host}/tinnitus/"' in r.text
+        assert "When to get help" in r.text
+    assert "0800 611 116" in nz.text and "0800 611 116" not in us.text
 
 
 # --- Other pages -------------------------------------------------------------
@@ -121,7 +153,8 @@ def test_sitemap_per_host_is_valid_xml():
         root = ET.fromstring(r.content)
         ns = {"s": "http://www.sitemaps.org/schemas/sitemap/0.9"}
         locs = [l.text for l in root.findall("s:url/s:loc", ns)]
-        assert locs == [f"https://{host}/", f"https://{host}/privacy.php"]
+        assert locs == [f"https://{host}/", f"https://{host}/tinnitus/",
+                        f"https://{host}/tinnitus/tinnitus_tonelab", f"https://{host}/privacy.php"]
 
 
 def test_assets_served():
@@ -146,7 +179,7 @@ def test_browser_smoke():
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.goto(f"{BASE}/?brand=nz")
+        page.goto(f"{BASE}{LAB}?brand=nz")
         page.click("#m-play")
         assert page.inner_text("#m-play").startswith("■")
         page.click("#stop")

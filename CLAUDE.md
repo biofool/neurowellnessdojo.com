@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Stack
 
-Tinnitus Tone Lab — plain PHP 8 + one vanilla JS file (Web Audio API). No build step, no npm, no framework.
+Neuro Wellness Dojo — neurowellness home (`/`), topic pages (`/tinnitus/`) and apps such as the Tinnitus Tone Lab (`/tinnitus/tinnitus_tonelab`). Plain PHP 8 + one vanilla JS file (Web Audio API). No build step, no npm, no framework.
 One codebase serves two domains; the request host picks the brand:
 
 | Host | Brand | Locale |
@@ -20,7 +20,9 @@ The former Dr. Clemans referral landing page is archived at tag `archive/referra
 ## Layout
 
 ```
-index.php            Tone Lab page (markup + brand text)
+index.php            Neurowellness home: blurbs + links to topic pages
+tinnitus/index.php   Tinnitus topic page (/tinnitus/)
+tinnitus/tinnitus_tonelab.php  Tone Lab page, served at /tinnitus/tinnitus_tonelab (.htaccess rewrite)
 privacy.php, 404.php
 robots.php, sitemap.php   per-host; .htaccess rewrites robots.txt / sitemap.xml to them
 includes/brand.php   NWD_BRANDS table, nwd_brand() host lookup, nwd_url(), e()
@@ -31,6 +33,7 @@ assets/js/tonelab.js   audio engine + tabs; sound-name overrides come from #tt-b
 ```
 
 - Add or change brand text in `includes/brand.php` only.
+- New topic: `<topic>/index.php`; new app: `<topic>/<app>.php` plus a clean-URL rewrite in `.htaccess`, and add both to `sitemap.php`.
 - `?brand=nz` previews the NZ brand on localhost; production hosts ignore it.
 - User data stays in browser localStorage. There are no forms, no email, no config.php.
 

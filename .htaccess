@@ -21,8 +21,14 @@ RewriteRule ^ https://%1%{REQUEST_URI} [L,R=301]
 RewriteRule ^robots\.txt$ robots.php [L]
 RewriteRule ^sitemap\.xml$ sitemap.php [L]
 
+# Tone Lab clean URL (2026-11-24): the page file is tinnitus/tinnitus_tonelab.php
+RewriteRule ^tinnitus/tinnitus_tonelab/$ /tinnitus/tinnitus_tonelab [L,R=301]
+RewriteCond %{THE_REQUEST} \s/tinnitus/tinnitus_tonelab\.php[\s?]
+RewriteRule ^ /tinnitus/tinnitus_tonelab [L,R=301]
+RewriteRule ^tinnitus/tinnitus_tonelab$ tinnitus/tinnitus_tonelab.php [L]
+
 # Archived referral pages (2026-11-23) -> the Tone Lab
-RewriteRule ^(contact|submit|thank-you)\.php$ / [L,R=301]
+RewriteRule ^(contact|submit|thank-you)\.php$ /tinnitus/tinnitus_tonelab [L,R=301]
 
 # Unknown paths -> 404 page
 ErrorDocument 404 /404.php

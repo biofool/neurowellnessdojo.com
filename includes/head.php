@@ -26,7 +26,7 @@ $meta_robots = $meta_robots ?? 'index,follow';
 <meta property="og:url" content="<?= e(nwd_url($b['key'], $page_path)) ?>">
 <meta property="og:locale" content="<?= e(str_replace('-', '_', $b['lang'])) ?>">
 <meta name="theme-color" content="<?= $b['key'] === 'nz' ? '#06171f' : '#0f172a' ?>">
-<link rel="stylesheet" href="/assets/css/styles.css?v=2">
+<link rel="stylesheet" href="/assets/css/styles.css?v=3">
 </head>
 <body<?= $body_class ? ' class="' . e($body_class) . '"' : '' ?>>
 <a href="#main" class="skip-link">Skip to main content</a>

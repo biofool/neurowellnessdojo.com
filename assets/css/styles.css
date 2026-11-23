@@ -105,3 +105,13 @@ textarea{width:100%;min-height:110px;border-radius:10px;border:1px solid var(--l
 /* Intro above the tabs */
 .site-intro{padding:0 16px 6px}
 .site-intro h1{font-size:22px;margin:0}
+.site-intro .how-h{font-size:16px;margin:12px 0 2px}
+.site-intro .how{margin:4px 0;padding-left:20px;font-size:14px}
+.site-intro .how li{margin:3px 0}
+.crumb{font-size:13px;color:var(--muted);margin:0 0 4px}
+.crumb a{color:inherit}
+/* Home and topic pages */
+.hub h1{font-size:24px;margin:0 0 6px}
+.hub .lead{font-size:16px}
+.app-link{display:block;text-decoration:none;color:inherit}
+.app-link h2{color:var(--accent)}
