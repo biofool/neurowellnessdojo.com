@@ -48,6 +48,11 @@ Both domains share the docroot `public_html/neurowellnessdojo.com/` on peec.biz 
 
 ## Global conventions (apply to every project)
 
+- **Waiting on a job — never `pgrep -f` / `ps | grep`.** The pattern
+  matches the waiting shell itself, so the loop never ends. Use the
+  `run_in_background` notification, or wait on a PID (`wait "$pid"`,
+  `timeout 1800 tail --pid="$pid" -f /dev/null`), or a done-marker file.
+  `pgrep -x <name>` only if a name match is unavoidable. Always a timeout.
 - **Reply in Simplified Technical English (STE) — unless it hurts
   clarity.** Write chat replies in STE: short sentences, active voice, one
   instruction per sentence, consistent terminology, no unexplained jargon.
