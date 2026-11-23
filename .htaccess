@@ -8,7 +8,8 @@ RedirectMatch 404 ^/(includes|tests|scripts|\.git|\.claude|\.devin)(/|$)
 
 RewriteEngine On
 
-# Force HTTPS
+# Force HTTPS (except ACME/AutoSSL domain-control checks)
+RewriteCond %{REQUEST_URI} !^/\.well-known/
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
