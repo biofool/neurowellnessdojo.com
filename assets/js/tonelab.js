@@ -185,10 +185,10 @@ $('#e-play').onclick=()=>{
   const m=+$('#e-sleep').value;
   if(m>0)timers.push(setTimeout(()=>{stopSlot('A',10);stopSlot('B',10);toast('Sleep timer finished')},m*60000));
 };
-[['e-base','e-basev'],['e-l','e-lv'],['e-a','e-av'],['s-base','s-basev'],['s-r','s-rv'],['r-base','r-basev'],['r-r','r-rv']].forEach(([a,b])=>{$('#'+a).oninput=e=>{$('#'+b).textContent=e.target.value}});
+[['e-base','e-basev'],['e-l','e-lv'],['e-a','e-av'],['s-base','s-basev'],['s-r','s-rv'],['r-base','r-basev'],['r-r','r-rv']].forEach(([a,b])=>{$('#'+a).oninput=e=>{const v=+e.target.value;$('#'+b).textContent=(v>0&&+e.target.min<0?'+':'')+v}});
 $('#e-save').onclick=()=>{
   if(!slots.A){toast('Play a sound first');return}
-  addLog({mode:'explore',sound:E.a,f:needsF(E.a)?Math.round(E.f):null,bw:needsBw(E.a)?E.bw:null,bg:E.b!=='none'?E.b:null,ear:E.aEar!=='both'?E.aEar:null,bgEar:E.b!=='none'&&E.bEar!=='both'?E.bEar:null,vol,baseline:+$('#e-base').value,loud:+$('#e-l').value,annoy:+$('#e-a').value,notes:$('#e-notes').value.trim()});
+  addLog({mode:'explore',sound:E.a,f:needsF(E.a)?Math.round(E.f):null,bw:needsBw(E.a)?E.bw:null,bg:E.b!=='none'?E.b:null,ear:E.aEar!=='both'?E.aEar:null,bgEar:E.b!=='none'&&E.bEar!=='both'?E.bEar:null,vol,baseline:+$('#e-base').value,delta:+$('#e-l').value,annoy:+$('#e-a').value,notes:$('#e-notes').value.trim()});
   $('#e-notes').value='';
 };
 
@@ -208,12 +208,12 @@ function sUI(){$('#s-setup').hidden=S.i>=0;$('#s-run').hidden=S.i<0}
 function sStep(){
   const f=S.freqs[S.i];$('#s-step').textContent='Step '+(S.i+1)+' of '+S.freqs.length;$('#s-hz').textContent=fmtHz(f);
   const p={f,bw:.5};if(slots.scan)slots.scan.b.set(p);else startSlot('scan',S.type,p);
-  S.t0=Date.now();$('#s-r').value=S.base;$('#s-rv').textContent=S.base;
+  S.t0=Date.now();$('#s-r').value=0;$('#s-rv').textContent=0;
 }
 $('#s-start').onclick=()=>{S.base=+$('#s-base').value;S.i=0;S.freqs=scanFreqs();S.flat=0;sUI();sStep();timers.push(setInterval(()=>{$('#s-el').textContent=Math.round((Date.now()-S.t0)/1000)+' s on this step – give it 10–15 s'},500))};
 function sFinish(msg){stopAll(.8,true);toast(msg||'Scan finished');showTab('results')}
 function sAdvance(){S.i++;if(S.i>=S.freqs.length)sFinish('Scan complete');else sStep()}
-$('#s-next').onclick=()=>{const r=+$('#s-r').value;addLog({mode:'scan',sound:S.type,f:S.freqs[S.i],bw:S.type==='narrow'?.5:null,vol,baseline:S.base,loud:r},true);S.flat=r>=S.base?S.flat+1:0;if(S.flat>=2){sFinish('Scan ended early — the last two steps gave no reduction');return}sAdvance()};
+$('#s-next').onclick=()=>{const r=+$('#s-r').value;addLog({mode:'scan',sound:S.type,f:S.freqs[S.i],bw:S.type==='narrow'?.5:null,vol,baseline:S.base,delta:r},true);S.flat=r<=0?S.flat+1:0;if(S.flat>=2){sFinish('Scan ended early — the last two steps gave no reduction');return}sAdvance()};
 $('#s-skip').onclick=sAdvance;
 $('#s-end').onclick=()=>sFinish('Scan ended');
 
@@ -232,7 +232,7 @@ function riTick(){
   if(R.phase==='playing'){
     const el=(now-R.t0)/1000,left=Math.max(0,R.dur-el);
     $('#r-left').textContent=Math.ceil(left)+' s left';$('#r-bar').style.width=Math.min(100,el/R.dur*100)+'%';
-    if(left<=0){stopSlot('ri',1.2);R.phase='after';R.t1=now;$('#r-r').value=R.base;$('#r-rv').textContent=R.base;riRefresh()}
+    if(left<=0){stopSlot('ri',1.2);R.phase='after';R.t1=now;$('#r-r').value=0;$('#r-rv').textContent=0;riRefresh()}
   }else if(R.phase==='after'){$('#r-since').textContent=Math.round((now-R.t1)/1000)+' s since the sound ended. Record now, then again at about 30 s and 60 s.'}
 }
 $('#r-start').onclick=()=>{
@@ -242,7 +242,7 @@ $('#r-start').onclick=()=>{
 $('#r-rec').onclick=()=>{R.post.push({s:Math.round((Date.now()-R.t1)/1000),r:+$('#r-r').value});riRefresh()};
 $('#r-save').onclick=()=>{
   if(!R.post.length){toast('Record at least one rating');return}
-  addLog({mode:'ri',sound:R.type,f:needsF(R.type)?Math.round(R.f):null,bw:R.type==='narrow'?R.bw:null,dur:R.dur,vol,baseline:R.base,post:R.post.slice()});
+  addLog({mode:'ri',sound:R.type,f:needsF(R.type)?Math.round(R.f):null,bw:R.type==='narrow'?R.bw:null,dur:R.dur,vol,baseline:R.base,deltas:true,post:R.post.slice()});
   riReset();
 };
 $('#r-discard').onclick=riReset;
@@ -301,25 +301,25 @@ function renderResults(){
   const mask=log.filter(e=>e.mode==='explore'||e.mode==='scan'),ri=log.filter(e=>e.mode==='ri'),ab=log.filter(e=>e.mode==='ab');
   $('#res-ab').innerHTML=ab.length?ab.slice().reverse().map(e=>`<div class="bar-row"><div class="t"><span>${esc(NAME[e.sound])} vs ${esc(NAME[e.soundB])}${e.f?' @ '+esc(fmtHz(e.f)):''}</span><span>${e.winsA}–${e.winsB}${e.ties?' ('+e.ties+' tie)':''}</span></div><div class="b"><div style="width:${e.rounds?Math.round(e.winsA/e.rounds*100):0}%"></div></div></div>`).join('')+'<p class="muted">Bar = share of rounds the first-named sound won.</p>':'<p class="muted">No blind A/B tests yet.</p>';
   const g={};
-  mask.forEach(e=>{const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(g[k]=g[k]||{sound:e.sound,fs:[],loud:[],red:[]});const o=g[k];if(e.f)o.fs.push(e.f);o.loud.push(e.loud);if(e.baseline!=null)o.red.push(e.baseline-e.loud)});
+  mask.forEach(e=>{const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(g[k]=g[k]||{sound:e.sound,fs:[],loud:[],red:[]});const o=g[k];if(e.f)o.fs.push(e.f);o.loud.push(e.loud);if(e.delta!=null)o.red.push(e.delta);else if(e.baseline!=null)o.red.push(e.baseline-e.loud)});
   const rows=Object.values(g).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.loud.length,loud:avg(o.loud),red:o.red.length?avg(o.red):null})).sort((a,b)=>(b.red==null?-b.loud:b.red)-(a.red==null?-a.loud:a.red));
-  $('#res-mask').innerHTML=rows.length?'<p class="muted">Average reduction in rated annoyance versus no sound (bigger bar = better; red = made it worse).</p>'+rows.map(r=>barRow(r.label,(r.red!=null?(r.red>0?'−':'+')+Math.abs(r.red).toFixed(1)+' · ':'')+'rated '+r.loud.toFixed(1)+' · n='+r.n,r.red!=null?r.red:10-r.loud,10)).join(''):'<p class="muted">No trials yet. Use Explore or Scan to add some.</p>';
+  $('#res-mask').innerHTML=rows.length?'<p class="muted">Average annoyance change vs before the sound (positive = less annoying; red bar = made it worse).</p>'+rows.map(r=>barRow(r.label,(r.red!=null?'Δ '+(r.red>0?'+':'')+r.red.toFixed(1)+' · ':'')+'n='+r.n,r.red!=null?r.red:10-r.loud,10)).join(''):'<p class="muted">No trials yet. Use Explore or Scan to add some.</p>';
   const rg={};
-  ri.forEach(e=>{if(!e.post||!e.post.length)return;const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(rg[k]=rg[k]||{sound:e.sound,fs:[],drop:[],per:[]});const o=rg[k];if(e.f)o.fs.push(e.f);o.drop.push(e.baseline-e.post[0].r);let per=0;e.post.forEach(p=>{if(p.r<e.baseline)per=Math.max(per,p.s)});o.per.push(per)});
+  ri.forEach(e=>{if(!e.post||!e.post.length)return;const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(rg[k]=rg[k]||{sound:e.sound,fs:[],drop:[],per:[]});const o=rg[k];if(e.f)o.fs.push(e.f);o.drop.push(e.deltas?e.post[0].r:e.baseline-e.post[0].r);let per=0;e.post.forEach(p=>{if(e.deltas?p.r>0:p.r<e.baseline)per=Math.max(per,p.s)});o.per.push(per)});
   const rr=Object.values(rg).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.drop.length,drop:avg(o.drop),per:avg(o.per)})).sort((a,b)=>b.drop-a.drop);
   $('#res-ri').innerHTML=rr.length?rr.map(r=>barRow(r.label,'drop '+r.drop.toFixed(1)+' · lower for ~'+Math.round(r.per)+' s · n='+r.n,r.drop,10)).join(''):'<p class="muted">No residual inhibition sessions yet.</p>';
   const recent=log.map((e,i)=>({e,i})).slice(-30).reverse();
   $('#res-log').innerHTML=recent.length?'<table><tr><th>When</th><th>Sound</th><th>Result</th><th></th></tr>'+recent.map(({e,i})=>{
     const d=new Date(e.t),when=d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
     const snd=e.mode==='ab'?NAME[e.sound]+' vs '+NAME[e.soundB]+(e.f?' '+fmtHz(e.f):''):NAME[e.sound]+(e.f?' '+fmtHz(e.f):'')+(e.bg?' + '+NAME[e.bg]:'');
-    const res=e.mode==='ab'?'A/B: '+e.winsA+'–'+e.winsB+(e.ties?' ('+e.ties+' tie)':''):e.mode==='ri'?'RI: '+(e.post||[]).map(p=>p.s+'s='+p.r).join(', ')+' (base '+e.baseline+')':'annoy '+e.loud+(e.annoy!=null?', distress '+e.annoy:'')+(e.baseline!=null?' (base '+e.baseline+')':'')+(e.notes?' – '+esc(e.notes):'');
+    const res=e.mode==='ab'?'A/B: '+e.winsA+'–'+e.winsB+(e.ties?' ('+e.ties+' tie)':''):e.mode==='ri'?'RI: '+(e.post||[]).map(p=>p.s+'s='+p.r).join(', ')+' (base '+e.baseline+')':(e.delta!=null?'Δ '+(e.delta>0?'+':'')+e.delta:'annoy '+e.loud)+(e.annoy!=null?', distress '+e.annoy:'')+(e.baseline!=null?' (base '+e.baseline+')':'')+(e.notes?' – '+esc(e.notes):'');
     return `<tr><td>${esc(when)}</td><td>${esc(snd)}</td><td>${res}</td><td><button class="x" data-i="${i}" aria-label="Delete">×</button></td></tr>`}).join('')+'</table>':'<p class="muted">Empty.</p>';
   $$('#res-log .x').forEach(b=>b.onclick=()=>{const e=log.splice(+b.dataset.i,1)[0];if(e)tomb.push(ekey(e));persist();renderResults()});
 }
 function csv(){
   const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const head=['time','mode','sound','sound_b','freq_hz','bandwidth_oct','background','volume','annoyance_baseline','annoyance_now','distress','duration_s','ri_ratings','ab_wins_a','ab_wins_b','ab_ties','notes'];
-  return [head.join(',')].concat(log.map(e=>[new Date(e.t).toISOString(),e.mode,e.sound,e.soundB,e.f,e.bw,e.bg,e.vol,e.baseline,e.loud,e.annoy,e.dur,e.post?e.post.map(p=>p.s+'s:'+p.r).join(' '):'',e.winsA,e.winsB,e.ties,e.notes].map(q).join(','))).join('\n');
+  const head=['time','mode','sound','sound_b','freq_hz','bandwidth_oct','background','volume','annoyance_baseline','annoyance_delta','distress','duration_s','ri_ratings','ab_wins_a','ab_wins_b','ab_ties','notes'];
+  return [head.join(',')].concat(log.map(e=>[new Date(e.t).toISOString(),e.mode,e.sound,e.soundB,e.f,e.bw,e.bg,e.vol,e.baseline,e.delta!=null?e.delta:e.loud,e.annoy,e.dur,e.post?e.post.map(p=>p.s+'s:'+p.r).join(' '):'',e.winsA,e.winsB,e.ties,e.notes].map(q).join(','))).join('\n');
 }
 $('#x-copy').onclick=()=>{
   const t=csv(),box=$('#x-csv');box.value=t;

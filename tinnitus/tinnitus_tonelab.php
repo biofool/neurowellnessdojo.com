@@ -109,8 +109,8 @@ include __DIR__ . '/../includes/head.php';
   </div>
   <div class="card">
     <h2>Rate this sound</h2>
-    <div class="lbl"><span>Annoyance while the sound plays (0–10)</span><b id="e-lv">5</b></div>
-    <input type="range" id="e-l" min="0" max="10" step="1" value="5">
+    <div class="lbl"><span>Annoyance while it plays vs before (−5 much more … +5 much less)</span><b id="e-lv">0</b></div>
+    <input type="range" id="e-l" min="-5" max="5" step="1" value="0">
     <div class="lbl"><span>Distress — how much it bothers you (0–10)</span><b id="e-av">5</b></div>
     <input type="range" id="e-a" min="0" max="10" step="1" value="5">
     <div class="row"><input type="text" id="e-notes" placeholder="Notes (optional)"></div>
@@ -132,8 +132,8 @@ include __DIR__ . '/../includes/head.php';
     <div class="muted" id="s-step"></div>
     <div class="big" id="s-hz"></div>
     <div class="muted" style="text-align:center" id="s-el"></div>
-    <div class="lbl"><span>Annoyance now (0–10)</span><b id="s-rv">5</b></div>
-    <input type="range" id="s-r" min="0" max="10" step="1" value="5">
+    <div class="lbl"><span>Annoyance vs before (−5 much more … +5 much less)</span><b id="s-rv">0</b></div>
+    <input type="range" id="s-r" min="-5" max="5" step="1" value="0">
     <div class="row">
       <button class="btn primary grow" id="s-next">Save &amp; next</button>
       <button class="btn" id="s-skip">Skip</button>
@@ -146,7 +146,7 @@ include __DIR__ . '/../includes/head.php';
 <section id="tab-inhibit" hidden>
   <div class="card" id="r-setup">
     <h2>Residual inhibition test</h2>
-    <p class="muted">Some people find tinnitus stays quieter for seconds to minutes after a sound stops. Play a masker slightly louder than your tinnitus, then rate the annoyance immediately and again after 30 and 60 seconds.</p>
+    <p class="muted">Some people find tinnitus stays quieter for seconds to minutes after a sound stops. Play a masker slightly louder than your tinnitus, then rate the change in annoyance immediately and again after 30 and 60 seconds.</p>
     <div id="r-type" class="row"></div>
     <div id="r-fbox">
       <div class="lbl"><span>Frequency</span><b id="r-fv"></b></div>
@@ -167,8 +167,8 @@ include __DIR__ . '/../includes/head.php';
   <div class="card" id="r-after" hidden>
     <h2>Rate now, then again later</h2>
     <p class="muted" id="r-since"></p>
-    <div class="lbl"><span>Annoyance now (0–10)</span><b id="r-rv">5</b></div>
-    <input type="range" id="r-r" min="0" max="10" step="1" value="5">
+    <div class="lbl"><span>Annoyance vs before (−5 much more … +5 much less)</span><b id="r-rv">0</b></div>
+    <input type="range" id="r-r" min="-5" max="5" step="1" value="0">
     <button class="btn primary" style="width:100%" id="r-rec">Record rating</button>
     <p id="r-list" class="muted"></p>
     <div class="row">
@@ -261,5 +261,5 @@ include __DIR__ . '/../includes/head.php';
 </div>
 <div id="toast"></div>
 <script type="application/json" id="tt-brand"><?= json_encode(['sounds' => (object) $b['sounds']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/js/tonelab.js?v=7" defer></script>
+<script src="/assets/js/tonelab.js?v=8" defer></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
