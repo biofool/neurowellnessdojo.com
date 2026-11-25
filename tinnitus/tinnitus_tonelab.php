@@ -13,7 +13,7 @@ include __DIR__ . '/../includes/head.php';
   <h2 class="how-h" id="how-h">How the Tone Lab works</h2>
   <ul class="how">
     <li><b>Match</b> finds the pitch of your tinnitus.</li>
-    <li><b>Explore</b> and <b>Scan</b> rate how loud your tinnitus seems while different sounds play.</li>
+    <li><b>Explore</b> and <b>Scan</b> rate how annoying your tinnitus is while different sounds play.</li>
     <li><b>Inhibit</b> checks whether your tinnitus stays quieter for a while after a sound stops.</li>
     <li><b>Blind A/B</b> compares two sounds without you knowing which is which.</li>
     <li><b>Results</b> ranks the sounds that helped most. Copy your log as CSV to share with your clinician.</li>
@@ -80,7 +80,7 @@ include __DIR__ . '/../includes/head.php';
   <div class="card">
     <h2>Explore sounds</h2>
     <p class="muted">Pick a sound, play it, then rate your tinnitus while it plays. Try a few and compare in Results.</p>
-    <div class="lbl"><span>Tinnitus loudness with no sound (0–10)</span><b id="e-basev">5</b></div>
+    <div class="lbl"><span>Annoyance with no sound (0–10)</span><b id="e-basev">5</b></div>
     <input type="range" id="e-base" min="0" max="10" step="1" value="5">
     <h3>Main sound</h3>
     <div id="e-sounds" class="row"></div>
@@ -109,9 +109,9 @@ include __DIR__ . '/../includes/head.php';
   </div>
   <div class="card">
     <h2>Rate this sound</h2>
-    <div class="lbl"><span>Tinnitus loudness while it plays (0–10)</span><b id="e-lv">5</b></div>
+    <div class="lbl"><span>Annoyance while the sound plays (0–10)</span><b id="e-lv">5</b></div>
     <input type="range" id="e-l" min="0" max="10" step="1" value="5">
-    <div class="lbl"><span>Annoyance / distress (0–10)</span><b id="e-av">5</b></div>
+    <div class="lbl"><span>Distress — how much it bothers you (0–10)</span><b id="e-av">5</b></div>
     <input type="range" id="e-a" min="0" max="10" step="1" value="5">
     <div class="row"><input type="text" id="e-notes" placeholder="Notes (optional)"></div>
     <button class="btn primary" style="width:100%" id="e-save">Save trial</button>
@@ -122,9 +122,9 @@ include __DIR__ . '/../includes/head.php';
 <section id="tab-scan" hidden>
   <div class="card" id="s-setup">
     <h2>Guided scan</h2>
-    <p class="muted">Steps through 12 frequencies from 250 Hz to 10 kHz. If you saved a pitch in Match, it starts at that tone instead and steps above and below it in semitones, ending early once the tones stop helping. Rate your tinnitus at each one, keeping the volume the same throughout. Takes about 5 minutes.</p>
+    <p class="muted">Steps through 12 frequencies from 250 Hz to 10 kHz. If you saved a pitch in Match, it starts at that tone instead and steps above and below it in semitones, ending early once the tones stop helping. Rate your annoyance at each one, keeping the volume the same throughout. Takes about 5 minutes.</p>
     <div id="s-type" class="row"></div>
-    <div class="lbl"><span>Tinnitus loudness with no sound (0–10)</span><b id="s-basev">5</b></div>
+    <div class="lbl"><span>Annoyance with no sound (0–10)</span><b id="s-basev">5</b></div>
     <input type="range" id="s-base" min="0" max="10" step="1" value="5">
     <button class="btn primary" style="width:100%;margin-top:10px" id="s-start">Start scan</button>
   </div>
@@ -132,7 +132,7 @@ include __DIR__ . '/../includes/head.php';
     <div class="muted" id="s-step"></div>
     <div class="big" id="s-hz"></div>
     <div class="muted" style="text-align:center" id="s-el"></div>
-    <div class="lbl"><span>Tinnitus loudness now (0–10)</span><b id="s-rv">5</b></div>
+    <div class="lbl"><span>Annoyance now (0–10)</span><b id="s-rv">5</b></div>
     <input type="range" id="s-r" min="0" max="10" step="1" value="5">
     <div class="row">
       <button class="btn primary grow" id="s-next">Save &amp; next</button>
@@ -146,7 +146,7 @@ include __DIR__ . '/../includes/head.php';
 <section id="tab-inhibit" hidden>
   <div class="card" id="r-setup">
     <h2>Residual inhibition test</h2>
-    <p class="muted">Some people find tinnitus stays quieter for seconds to minutes after a sound stops. Play a masker slightly louder than your tinnitus, then rate it immediately and again after 30 and 60 seconds.</p>
+    <p class="muted">Some people find tinnitus stays quieter for seconds to minutes after a sound stops. Play a masker slightly louder than your tinnitus, then rate the annoyance immediately and again after 30 and 60 seconds.</p>
     <div id="r-type" class="row"></div>
     <div id="r-fbox">
       <div class="lbl"><span>Frequency</span><b id="r-fv"></b></div>
@@ -154,7 +154,7 @@ include __DIR__ . '/../includes/head.php';
     </div>
     <div class="lbl"><span>Duration</span></div>
     <div id="r-dur" class="row"></div>
-    <div class="lbl"><span>Tinnitus loudness before (0–10)</span><b id="r-basev">5</b></div>
+    <div class="lbl"><span>Annoyance before (0–10)</span><b id="r-basev">5</b></div>
     <input type="range" id="r-base" min="0" max="10" step="1" value="5">
     <button class="btn primary" style="width:100%;margin-top:10px" id="r-start">Start masker</button>
   </div>
@@ -167,7 +167,7 @@ include __DIR__ . '/../includes/head.php';
   <div class="card" id="r-after" hidden>
     <h2>Rate now, then again later</h2>
     <p class="muted" id="r-since"></p>
-    <div class="lbl"><span>Tinnitus loudness now (0–10)</span><b id="r-rv">5</b></div>
+    <div class="lbl"><span>Annoyance now (0–10)</span><b id="r-rv">5</b></div>
     <input type="range" id="r-r" min="0" max="10" step="1" value="5">
     <button class="btn primary" style="width:100%" id="r-rec">Record rating</button>
     <p id="r-list" class="muted"></p>
@@ -261,5 +261,5 @@ include __DIR__ . '/../includes/head.php';
 </div>
 <div id="toast"></div>
 <script type="application/json" id="tt-brand"><?= json_encode(['sounds' => (object) $b['sounds']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/js/tonelab.js?v=6" defer></script>
+<script src="/assets/js/tonelab.js?v=7" defer></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

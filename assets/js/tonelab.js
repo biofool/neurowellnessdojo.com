@@ -303,7 +303,7 @@ function renderResults(){
   const g={};
   mask.forEach(e=>{const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(g[k]=g[k]||{sound:e.sound,fs:[],loud:[],red:[]});const o=g[k];if(e.f)o.fs.push(e.f);o.loud.push(e.loud);if(e.baseline!=null)o.red.push(e.baseline-e.loud)});
   const rows=Object.values(g).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.loud.length,loud:avg(o.loud),red:o.red.length?avg(o.red):null})).sort((a,b)=>(b.red==null?-b.loud:b.red)-(a.red==null?-a.loud:a.red));
-  $('#res-mask').innerHTML=rows.length?'<p class="muted">Average reduction in rated loudness versus no sound (bigger bar = better; red = made it worse).</p>'+rows.map(r=>barRow(r.label,(r.red!=null?(r.red>0?'−':'+')+Math.abs(r.red).toFixed(1)+' · ':'')+'rated '+r.loud.toFixed(1)+' · n='+r.n,r.red!=null?r.red:10-r.loud,10)).join(''):'<p class="muted">No trials yet. Use Explore or Scan to add some.</p>';
+  $('#res-mask').innerHTML=rows.length?'<p class="muted">Average reduction in rated annoyance versus no sound (bigger bar = better; red = made it worse).</p>'+rows.map(r=>barRow(r.label,(r.red!=null?(r.red>0?'−':'+')+Math.abs(r.red).toFixed(1)+' · ':'')+'rated '+r.loud.toFixed(1)+' · n='+r.n,r.red!=null?r.red:10-r.loud,10)).join(''):'<p class="muted">No trials yet. Use Explore or Scan to add some.</p>';
   const rg={};
   ri.forEach(e=>{if(!e.post||!e.post.length)return;const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(rg[k]=rg[k]||{sound:e.sound,fs:[],drop:[],per:[]});const o=rg[k];if(e.f)o.fs.push(e.f);o.drop.push(e.baseline-e.post[0].r);let per=0;e.post.forEach(p=>{if(p.r<e.baseline)per=Math.max(per,p.s)});o.per.push(per)});
   const rr=Object.values(rg).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.drop.length,drop:avg(o.drop),per:avg(o.per)})).sort((a,b)=>b.drop-a.drop);
@@ -312,13 +312,13 @@ function renderResults(){
   $('#res-log').innerHTML=recent.length?'<table><tr><th>When</th><th>Sound</th><th>Result</th><th></th></tr>'+recent.map(({e,i})=>{
     const d=new Date(e.t),when=d.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' '+d.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
     const snd=e.mode==='ab'?NAME[e.sound]+' vs '+NAME[e.soundB]+(e.f?' '+fmtHz(e.f):''):NAME[e.sound]+(e.f?' '+fmtHz(e.f):'')+(e.bg?' + '+NAME[e.bg]:'');
-    const res=e.mode==='ab'?'A/B: '+e.winsA+'–'+e.winsB+(e.ties?' ('+e.ties+' tie)':''):e.mode==='ri'?'RI: '+(e.post||[]).map(p=>p.s+'s='+p.r).join(', ')+' (base '+e.baseline+')':'loud '+e.loud+(e.annoy!=null?', annoy '+e.annoy:'')+(e.baseline!=null?' (base '+e.baseline+')':'')+(e.notes?' – '+esc(e.notes):'');
+    const res=e.mode==='ab'?'A/B: '+e.winsA+'–'+e.winsB+(e.ties?' ('+e.ties+' tie)':''):e.mode==='ri'?'RI: '+(e.post||[]).map(p=>p.s+'s='+p.r).join(', ')+' (base '+e.baseline+')':'annoy '+e.loud+(e.annoy!=null?', distress '+e.annoy:'')+(e.baseline!=null?' (base '+e.baseline+')':'')+(e.notes?' – '+esc(e.notes):'');
     return `<tr><td>${esc(when)}</td><td>${esc(snd)}</td><td>${res}</td><td><button class="x" data-i="${i}" aria-label="Delete">×</button></td></tr>`}).join('')+'</table>':'<p class="muted">Empty.</p>';
   $$('#res-log .x').forEach(b=>b.onclick=()=>{const e=log.splice(+b.dataset.i,1)[0];if(e)tomb.push(ekey(e));persist();renderResults()});
 }
 function csv(){
   const q=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const head=['time','mode','sound','sound_b','freq_hz','bandwidth_oct','background','volume','baseline','loudness','annoyance','duration_s','ri_ratings','ab_wins_a','ab_wins_b','ab_ties','notes'];
+  const head=['time','mode','sound','sound_b','freq_hz','bandwidth_oct','background','volume','annoyance_baseline','annoyance_now','distress','duration_s','ri_ratings','ab_wins_a','ab_wins_b','ab_ties','notes'];
   return [head.join(',')].concat(log.map(e=>[new Date(e.t).toISOString(),e.mode,e.sound,e.soundB,e.f,e.bw,e.bg,e.vol,e.baseline,e.loud,e.annoy,e.dur,e.post?e.post.map(p=>p.s+'s:'+p.r).join(' '):'',e.winsA,e.winsB,e.ties,e.notes].map(q).join(','))).join('\n');
 }
 $('#x-copy').onclick=()=>{
