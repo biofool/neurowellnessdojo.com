@@ -194,6 +194,7 @@ def test_browser_smoke():
         page = browser.new_page(viewport={"width": 390, "height": 844})
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
+        page.add_init_script("localStorage.setItem('tt_pitch','1000')")
         page.goto(f"{BASE}{LAB}?brand=nz")
         page.click("#m-play")
         assert page.inner_text("#m-play").startswith("■")
@@ -213,6 +214,15 @@ def test_browser_smoke():
         page.click("#e-save")
         page.click("nav#tabs button[data-tab=results]")
         assert "Pink noise" in page.inner_text("#res-mask")
+        # guided scan (#12): with a saved 1 kHz pitch it starts at 1 kHz,
+        # and two steps rated at baseline end the scan early
+        page.click("nav#tabs button[data-tab=scan]")
+        page.click("#s-start")
+        assert "1 kHz" in page.inner_text("#s-hz")
+        assert "of 13" in page.inner_text("#s-step")
+        page.click("#s-next")
+        page.click("#s-next")
+        assert page.is_visible("#tab-results")
         # volume lock (#8): locked sliders move together keeping the L–R
         # delta; lock-up/down shift both by 5; unlocked sliders are free
         setv = "e=>{{e.value={};e.dispatchEvent(new Event('input'))}}"

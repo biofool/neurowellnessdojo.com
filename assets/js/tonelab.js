@@ -194,18 +194,26 @@ $('#e-save').onclick=()=>{
 
 /* ---------- SCAN ---------- */
 const SCAN_F=[250,500,750,1000,1500,2000,3000,4000,5000,6000,8000,10000];
-const S={type:'narrow',i:-1};
+// saved pitch: bounce out in semitone steps, starting at the pitch
+const SEMIS=[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6];
+function scanFreqs(){
+  if(!pitch)return SCAN_F;
+  const seen=new Set(),out=[];
+  SEMIS.forEach(st=>{const f=Math.round(clamp(pitch*Math.pow(2,st/12),FMIN,FMAX));if(!seen.has(f)){seen.add(f);out.push(f)}});
+  return out;
+}
+const S={type:'narrow',i:-1,freqs:SCAN_F,flat:0};
 function sRefresh(){chips($('#s-type'),[['narrow','Narrowband noise'],['tone','Pure tones']],()=>S.type,v=>{S.type=v})}
 function sUI(){$('#s-setup').hidden=S.i>=0;$('#s-run').hidden=S.i<0}
 function sStep(){
-  const f=SCAN_F[S.i];$('#s-step').textContent='Step '+(S.i+1)+' of '+SCAN_F.length;$('#s-hz').textContent=fmtHz(f);
+  const f=S.freqs[S.i];$('#s-step').textContent='Step '+(S.i+1)+' of '+S.freqs.length;$('#s-hz').textContent=fmtHz(f);
   const p={f,bw:.5};if(slots.scan)slots.scan.b.set(p);else startSlot('scan',S.type,p);
   S.t0=Date.now();$('#s-r').value=S.base;$('#s-rv').textContent=S.base;
 }
-$('#s-start').onclick=()=>{S.base=+$('#s-base').value;S.i=0;sUI();sStep();timers.push(setInterval(()=>{$('#s-el').textContent=Math.round((Date.now()-S.t0)/1000)+' s on this step – give it 10–15 s'},500))};
+$('#s-start').onclick=()=>{S.base=+$('#s-base').value;S.i=0;S.freqs=scanFreqs();S.flat=0;sUI();sStep();timers.push(setInterval(()=>{$('#s-el').textContent=Math.round((Date.now()-S.t0)/1000)+' s on this step – give it 10–15 s'},500))};
 function sFinish(msg){stopAll(.8,true);toast(msg||'Scan finished');showTab('results')}
-function sAdvance(){S.i++;if(S.i>=SCAN_F.length)sFinish('Scan complete');else sStep()}
-$('#s-next').onclick=()=>{addLog({mode:'scan',sound:S.type,f:SCAN_F[S.i],bw:S.type==='narrow'?.5:null,vol,baseline:S.base,loud:+$('#s-r').value},true);sAdvance()};
+function sAdvance(){S.i++;if(S.i>=S.freqs.length)sFinish('Scan complete');else sStep()}
+$('#s-next').onclick=()=>{const r=+$('#s-r').value;addLog({mode:'scan',sound:S.type,f:S.freqs[S.i],bw:S.type==='narrow'?.5:null,vol,baseline:S.base,loud:r},true);S.flat=r>=S.base?S.flat+1:0;if(S.flat>=2){sFinish('Scan ended early — the last two steps gave no reduction');return}sAdvance()};
 $('#s-skip').onclick=sAdvance;
 $('#s-end').onclick=()=>sFinish('Scan ended');
 

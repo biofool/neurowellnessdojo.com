@@ -122,7 +122,7 @@ include __DIR__ . '/../includes/head.php';
 <section id="tab-scan" hidden>
   <div class="card" id="s-setup">
     <h2>Guided scan</h2>
-    <p class="muted">Steps through 12 frequencies from 250 Hz to 10 kHz. Rate your tinnitus at each one, keeping the volume the same throughout. Takes about 5 minutes.</p>
+    <p class="muted">Steps through 12 frequencies from 250 Hz to 10 kHz. If you saved a pitch in Match, it starts at that tone instead and steps above and below it in semitones, ending early once the tones stop helping. Rate your tinnitus at each one, keeping the volume the same throughout. Takes about 5 minutes.</p>
     <div id="s-type" class="row"></div>
     <div class="lbl"><span>Tinnitus loudness with no sound (0–10)</span><b id="s-basev">5</b></div>
     <input type="range" id="s-base" min="0" max="10" step="1" value="5">
@@ -261,5 +261,5 @@ include __DIR__ . '/../includes/head.php';
 </div>
 <div id="toast"></div>
 <script type="application/json" id="tt-brand"><?= json_encode(['sounds' => (object) $b['sounds']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/js/tonelab.js?v=5" defer></script>
+<script src="/assets/js/tonelab.js?v=6" defer></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>
