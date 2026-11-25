@@ -159,9 +159,10 @@ def test_sitemap_per_host_is_valid_xml():
 
 def test_volume_bar_has_all_controls():
     t = get(LAB, US).text
-    for el in ('id="vl"', 'id="vr"', 'id="link"', 'id="sync-up"', 'id="sync-dn"'):
+    for el in ('id="vl"', 'id="vr"', 'id="link"', 'id="lock-up"', 'id="lock-dn"'):
         assert el in t, el
-    assert 'aria-label="Sync both ears up' in t and 'aria-label="Sync both ears down' in t
+    assert 'aria-label="Lock left and right volumes together' in t
+    assert 'aria-label="Raise both volumes' in t and 'aria-label="Lower both volumes' in t
 
 
 def test_assets_served():
@@ -198,22 +199,21 @@ def test_browser_smoke():
         page.click("#e-save")
         page.click("nav#tabs button[data-tab=results]")
         assert "Pink noise" in page.inner_text("#res-mask")
-        # volume sync buttons (#8): with L<R, sync-up levels both to the
-        # higher, sync-dn to the lower; unlink keeps ears independent
+        # volume lock (#8): locked sliders move together keeping the L–R
+        # delta; lock-up/down shift both by 5; unlocked sliders are free
         setv = "e=>{{e.value={};e.dispatchEvent(new Event('input'))}}"
-        page.click("#link")  # unlink so ears can differ
+        page.click("#link")  # unlock so ears can differ
         page.eval_on_selector("#vl", setv.format(30))
         page.eval_on_selector("#vr", setv.format(70))
-        assert page.input_value("#vl") == "30"
-        page.click("#sync-up")
-        assert page.input_value("#vl") == page.input_value("#vr") == "70"
-        page.eval_on_selector("#vl", setv.format(20))
-        page.click("#sync-dn")
-        assert page.input_value("#vl") == page.input_value("#vr") == "20"
-        page.eval_on_selector("#vr", setv.format(60))
-        assert page.input_value("#vl") == "20" and page.input_value("#vr") == "60"
-        page.click("#link")  # re-link snaps to the lower ear
-        assert page.input_value("#vl") == page.input_value("#vr") == "20"
+        assert page.input_value("#vl") == "30" and page.input_value("#vr") == "70"
+        page.click("#lock-up")   # +5 each, delta kept
+        assert page.input_value("#vl") == "35" and page.input_value("#vr") == "75"
+        page.click("#lock-dn")   # -5 each, delta kept
+        assert page.input_value("#vl") == "30" and page.input_value("#vr") == "70"
+        page.click("#link")      # re-lock does NOT equalise
+        assert page.input_value("#vl") == "30" and page.input_value("#vr") == "70"
+        page.eval_on_selector("#vl", setv.format(40))  # drag shifts both, delta kept
+        assert page.input_value("#vl") == "40" and page.input_value("#vr") == "80"
         # no horizontal scroll at phone width
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
         browser.close()
