@@ -250,8 +250,10 @@ include __DIR__ . '/../includes/head.php';
     <div class="vrow"><span class="l">R</span><input type="range" id="vr" min="0" max="100" step="1" aria-label="Right volume"><b id="vrv"></b></div>
   </div>
   <button class="btn" id="link" aria-label="Link left and right volume" title="Link left and right">🔗</button>
+  <button class="btn" id="sync-dn" aria-label="Sync both ears down to the lower volume" title="Sync down: both ears to the lower volume">⇊</button>
+  <button class="btn" id="sync-up" aria-label="Sync both ears up to the higher volume" title="Sync up: both ears to the higher volume">⇈</button>
 </div>
 <div id="toast"></div>
 <script type="application/json" id="tt-brand"><?= json_encode(['sounds' => (object) $b['sounds']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/js/tonelab.js?v=2" defer></script>
+<script src="/assets/js/tonelab.js?v=3" defer></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

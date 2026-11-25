@@ -323,6 +323,8 @@ $('#vl').oninput=e=>{const v=+e.target.value;link?setVols(v,v):setVols(v,vR)};
 $('#vr').oninput=e=>{const v=+e.target.value;link?setVols(v,v):setVols(vL,v)};
 function linkUI(){$('#link').classList.toggle('on',link);$('#link').setAttribute('aria-pressed',link)}
 $('#link').onclick=()=>{link=!link;store.set('tt_link',link);if(link){const m=Math.min(vL,vR);setVols(m,m)}linkUI()};
+$('#sync-up').onclick=()=>setVols(Math.max(vL,vR),Math.max(vL,vR));
+$('#sync-dn').onclick=()=>setVols(Math.min(vL,vR),Math.min(vL,vR));
 if(link&&vL!==vR){const m=Math.min(vL,vR);vL=vR=m}
 setVols(vL,vR);linkUI();
 if(pitch){M.f=pitch}
