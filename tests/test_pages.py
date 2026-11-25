@@ -165,6 +165,13 @@ def test_volume_bar_has_all_controls():
     assert 'aria-label="Raise both volumes' in t and 'aria-label="Lower both volumes' in t
 
 
+def test_ear_selects_present():
+    t = get(LAB, US).text
+    for el in ('id="m-ear"', 'id="e-a-ear"', 'id="e-b-ear"'):
+        assert el in t, el
+    assert t.count('value="left"') == 3 and t.count('value="right"') == 3
+
+
 def test_assets_served():
     assert get("/assets/css/styles.css").status_code == 200
     assert get("/assets/js/tonelab.js").status_code == 200
@@ -196,6 +203,13 @@ def test_browser_smoke():
         assert "Coastal surf" in page.inner_text("#e-sounds")
         page.click("#e-play")
         page.wait_for_timeout(300)
+        # per-ear routing (#10): retarget the playing sound to one ear,
+        # then the background layer to the other — must not error
+        page.select_option("#e-a-ear", "left")
+        page.select_option("#e-b", "pink")
+        page.wait_for_timeout(100)
+        page.select_option("#e-b-ear", "right")
+        page.wait_for_timeout(200)
         page.click("#e-save")
         page.click("nav#tabs button[data-tab=results]")
         assert "Pink noise" in page.inner_text("#res-mask")

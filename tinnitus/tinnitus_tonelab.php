@@ -59,6 +59,8 @@ include __DIR__ . '/../includes/head.php';
       <div class="lbl"><span>Bandwidth (octaves)</span><b id="m-bwv"></b></div>
       <input type="range" id="m-bw" min="0.1" max="2" step="0.05">
     </div>
+    <div class="lbl"><span>Play in</span></div>
+    <select id="m-ear"><option value="both">Both ears</option><option value="left">Left ear</option><option value="right">Right ear</option></select>
     <div class="row">
       <button class="btn primary grow" id="m-play">▶ Play</button>
       <button class="btn" id="m-oct">Octave check</button>
@@ -82,6 +84,8 @@ include __DIR__ . '/../includes/head.php';
     <input type="range" id="e-base" min="0" max="10" step="1" value="5">
     <h3>Main sound</h3>
     <div id="e-sounds" class="row"></div>
+    <div class="lbl"><span>Main sound ear</span></div>
+    <select id="e-a-ear"><option value="both">Both ears</option><option value="left">Left ear</option><option value="right">Right ear</option></select>
     <div id="e-fbox">
       <div class="lbl"><span>Frequency</span><b id="e-fv"></b></div>
       <input type="range" id="e-f" min="0" max="1000" step="1">
@@ -92,6 +96,8 @@ include __DIR__ . '/../includes/head.php';
     </div>
     <h3>Background layer (optional)</h3>
     <select id="e-b"></select>
+    <div class="lbl"><span>Background ear</span></div>
+    <select id="e-b-ear"><option value="both">Both ears</option><option value="left">Left ear</option><option value="right">Right ear</option></select>
     <div class="lbl"><span>Background level</span><b id="e-blv"></b></div>
     <input type="range" id="e-bl" min="0" max="100" step="1">
     <h3>Sleep timer</h3>
@@ -255,5 +261,5 @@ include __DIR__ . '/../includes/head.php';
 </div>
 <div id="toast"></div>
 <script type="application/json" id="tt-brand"><?= json_encode(['sounds' => (object) $b['sounds']], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
-<script src="/assets/js/tonelab.js?v=4" defer></script>
+<script src="/assets/js/tonelab.js?v=5" defer></script>
 <?php include __DIR__ . '/../includes/footer.php'; ?>

@@ -91,16 +91,20 @@ function build(type,p){
 }
 const slots={};let timers=[];
 function clearTimers(){timers.forEach(t=>{clearTimeout(t);clearInterval(t)});timers=[]}
-function startSlot(name,type,p,level){
+function startSlot(name,type,p,level,ear){
   initAudio();stopSlot(name,.15);
-  const b=build(type,p),g=ctx.createGain();g.gain.value=0;b.out.connect(g);g.connect(master);
+  const b=build(type,p),g=ctx.createGain();g.gain.value=0;b.out.connect(g);
+  // shortcut: single-ear routing sends only the source's left channel; for
+  // stereo noise that still delivers decorrelated noise to the chosen ear
+  let mg;if(ear==='left'||ear==='right'){mg=ctx.createChannelMerger(2);g.connect(mg,0,ear==='left'?0:1);mg.connect(master)}
+  else g.connect(master);
   g.gain.setTargetAtTime(level==null?1:level,ctx.currentTime,.5);
-  slots[name]={b,g,type};refreshButtons();
+  slots[name]={b,g,type,mg};refreshButtons();
 }
 function stopSlot(name,fade){
   const s=slots[name];if(!s)return;delete slots[name];fade=fade==null?.5:fade;
   s.g.gain.cancelScheduledValues(ctx.currentTime);s.g.gain.setTargetAtTime(0,ctx.currentTime,fade/4);
-  setTimeout(()=>{s.b.stop();try{s.g.disconnect()}catch(e){}},fade*1000+200);refreshButtons();
+  setTimeout(()=>{s.b.stop();try{s.g.disconnect()}catch(e){}try{s.mg&&s.mg.disconnect()}catch(e){}},fade*1000+200);refreshButtons();
 }
 function stopAll(fade,hard){
   const playing=Object.keys(slots).length>0;
@@ -131,9 +135,9 @@ function showTab(id){
 $$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- MATCH ---------- */
-const M={type:'tone',f:1000,bw:.5};
+const M={type:'tone',f:1000,bw:.5,ear:'both'};
 function mRefresh(){
-  chips($('#m-type'),[['tone','Pure tone (whistle / ring)'],['narrow','Narrowband noise (hiss)']],()=>M.type,v=>{M.type=v;if(slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw});mRefresh()});
+  chips($('#m-type'),[['tone','Pure tone (whistle / ring)'],['narrow','Narrowband noise (hiss)']],()=>M.type,v=>{M.type=v;if(slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear);mRefresh()});
   $('#m-hz').textContent=fmtHz(M.f);$('#m-f').value=f2p(M.f);
   $('#m-bwbox').hidden=M.type!=='narrow';$('#m-bw').value=M.bw;$('#m-bwv').textContent=M.bw.toFixed(2);
   $('#m-saved').textContent=pitch?'Saved pitch: '+fmtHz(pitch)+' (used as the default in the other tabs)':'No pitch saved yet.';
@@ -144,9 +148,10 @@ $('#m-bw').oninput=e=>{M.bw=+e.target.value;$('#m-bwv').textContent=M.bw.toFixed
 $('#m-odn').onclick=()=>setMF(M.f/2);$('#m-oup').onclick=()=>setMF(M.f*2);
 $('#m-sdn').onclick=()=>setMF(M.f/Math.pow(2,1/12));$('#m-sup').onclick=()=>setMF(M.f*Math.pow(2,1/12));
 $('#m-go').onclick=()=>{const v=+$('#m-num').value;if(v>=FMIN&&v<=FMAX)setMF(v);else toast('Enter '+FMIN+'–'+FMAX+' Hz')};
-$('#m-play').onclick=()=>{if(slots.match)stopSlot('match');else startSlot('match',M.type,{f:M.f,bw:M.bw})};
+$('#m-ear').onchange=e=>{M.ear=e.target.value;if(slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear)};
+$('#m-play').onclick=()=>{if(slots.match)stopSlot('match');else startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear)};
 $('#m-oct').onclick=()=>{
-  if(!slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw});
+  if(!slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear);
   const base=M.f,seq=[[1,'Your pitch'],[2,'One octave higher'],[1,'Your pitch'],[.5,'One octave lower'],[1,'Back to your pitch']];
   seq.forEach(([m,l],i)=>timers.push(setTimeout(()=>{if(slots.match){slots.match.b.set({f:clamp(base*m,FMIN,FMAX)});$('#oct-msg').textContent=l}},i*1600)));
   timers.push(setTimeout(()=>{$('#oct-msg').textContent='Which one sounded closest to your tinnitus? Adjust if needed.'},seq.length*1600));
@@ -156,10 +161,10 @@ $('#m-save').onclick=()=>{
 };
 
 /* ---------- EXPLORE ---------- */
-const E={a:'pink',f:pitch||1000,bw:.5,b:'none',bl:60};
+const E={a:'pink',f:pitch||1000,bw:.5,b:'none',bl:60,aEar:'both',bEar:'both'};
 function exParams(){return{f:E.f,bw:E.bw}}
 function exRefresh(){
-  chips($('#e-sounds'),SOUND_LIST,()=>E.a,v=>{E.a=v;if(v==='notch')E.bw=1;if(v==='narrow')E.bw=.5;if(slots.A)startSlot('A',E.a,exParams());exRefresh()});
+  chips($('#e-sounds'),SOUND_LIST,()=>E.a,v=>{E.a=v;if(v==='notch')E.bw=1;if(v==='narrow')E.bw=.5;if(slots.A)startSlot('A',E.a,exParams(),null,E.aEar);exRefresh()});
   $('#e-fbox').hidden=!needsF(E.a);$('#e-bwbox').hidden=!needsBw(E.a);
   $('#e-f').value=f2p(E.f);$('#e-fv').textContent=fmtHz(E.f);
   $('#e-bw').value=E.bw;$('#e-bwv').textContent=E.bw.toFixed(2);$('#e-bwl').textContent=E.a==='notch'?'Notch width (octaves)':'Bandwidth (octaves)';
@@ -167,21 +172,23 @@ function exRefresh(){
 }
 const bOpts=[['none','None']].concat(SOUND_LIST.filter(s=>!needsF(s[0])));
 $('#e-b').innerHTML=bOpts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
-$('#e-b').onchange=e=>{E.b=e.target.value;if(slots.A){if(E.b==='none')stopSlot('B');else startSlot('B',E.b,{f:1000,bw:.5},E.bl/100)}};
+$('#e-b').onchange=e=>{E.b=e.target.value;if(slots.A){if(E.b==='none')stopSlot('B');else startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar)}};
+$('#e-a-ear').onchange=e=>{E.aEar=e.target.value;if(slots.A)startSlot('A',E.a,exParams(),null,E.aEar)};
+$('#e-b-ear').onchange=e=>{E.bEar=e.target.value;if(slots.B)startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar)};
 $('#e-bl').oninput=e=>{E.bl=+e.target.value;$('#e-blv').textContent=E.bl+'%';if(slots.B)slots.B.g.gain.setTargetAtTime(E.bl/100,ctx.currentTime,.05)};
 $('#e-f').oninput=e=>{E.f=p2f(+e.target.value);$('#e-fv').textContent=fmtHz(E.f);if(slots.A)slots.A.b.set(exParams())};
 $('#e-bw').oninput=e=>{E.bw=+e.target.value;$('#e-bwv').textContent=E.bw.toFixed(2);if(slots.A)slots.A.b.set(exParams())};
 $('#e-play').onclick=()=>{
   if(slots.A){stopSlot('A',.8);stopSlot('B',.8);clearTimers();return}
-  startSlot('A',E.a,exParams());
-  if(E.b!=='none')startSlot('B',E.b,{f:1000,bw:.5},E.bl/100);
+  startSlot('A',E.a,exParams(),null,E.aEar);
+  if(E.b!=='none')startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar);
   const m=+$('#e-sleep').value;
   if(m>0)timers.push(setTimeout(()=>{stopSlot('A',10);stopSlot('B',10);toast('Sleep timer finished')},m*60000));
 };
 [['e-base','e-basev'],['e-l','e-lv'],['e-a','e-av'],['s-base','s-basev'],['s-r','s-rv'],['r-base','r-basev'],['r-r','r-rv']].forEach(([a,b])=>{$('#'+a).oninput=e=>{$('#'+b).textContent=e.target.value}});
 $('#e-save').onclick=()=>{
   if(!slots.A){toast('Play a sound first');return}
-  addLog({mode:'explore',sound:E.a,f:needsF(E.a)?Math.round(E.f):null,bw:needsBw(E.a)?E.bw:null,bg:E.b!=='none'?E.b:null,vol,baseline:+$('#e-base').value,loud:+$('#e-l').value,annoy:+$('#e-a').value,notes:$('#e-notes').value.trim()});
+  addLog({mode:'explore',sound:E.a,f:needsF(E.a)?Math.round(E.f):null,bw:needsBw(E.a)?E.bw:null,bg:E.b!=='none'?E.b:null,ear:E.aEar!=='both'?E.aEar:null,bgEar:E.b!=='none'&&E.bEar!=='both'?E.bEar:null,vol,baseline:+$('#e-base').value,loud:+$('#e-l').value,annoy:+$('#e-a').value,notes:$('#e-notes').value.trim()});
   $('#e-notes').value='';
 };
 
