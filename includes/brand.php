@@ -75,12 +75,7 @@ function nwd_brand(): array
     if ($brand === null) {
         // The override is for local testing only; production hosts always win.
         $host = $_SERVER['HTTP_HOST'] ?? '';
-        $isProd = false;
-        foreach (NWD_BRANDS as $b) {
-            if (preg_replace('/^www\./', '', strtolower($host)) === $b['host']) {
-                $isProd = true;
-            }
-        }
+        $isProd = in_array(preg_replace('/^www\./', '', strtolower($host)), array_column(NWD_BRANDS, 'host'), true);
         $override = (!$isProd && isset($_GET['brand'])) ? (string) $_GET['brand'] : null;
         $brand = NWD_BRANDS[nwd_brand_key($host, $override)];
     }

@@ -28,6 +28,7 @@ robots.php, sitemap.php   per-host; .htaccess rewrites robots.txt / sitemap.xml 
 includes/brand.php   NWD_BRANDS table, nwd_brand() host lookup, nwd_url(), e()
 includes/head.php    <head>, canonical + hreflang, header
 includes/footer.php  footer, cross-link to the other region
+includes/help.php    "When to get help" card (topic + app pages)
 assets/css/styles.css  brand tokens on html[data-brand], tool styles
 assets/js/tonelab.js   audio engine + tabs; sound-name overrides come from #tt-brand JSON
 ```

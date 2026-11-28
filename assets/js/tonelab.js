@@ -21,6 +21,7 @@ if(!Array.isArray(log)) log=[];
 
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1800)}
+const optHtml=list=>list.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
 function chips(el,items,get,pick){el.innerHTML='';items.forEach(([v,l])=>{const b=document.createElement('button');b.className='chip'+(get()===v?' on':'');b.textContent=l;b.onclick=()=>{pick(v);chips(el,items,get,pick)};el.appendChild(b)})}
 
 /* ---------- AUDIO ENGINE ---------- */
@@ -136,22 +137,23 @@ $$('#tabs button').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 
 /* ---------- MATCH ---------- */
 const M={type:'tone',f:1000,bw:.5,ear:'both'};
+const mParams=()=>({f:M.f,bw:M.bw});
 function mRefresh(){
-  chips($('#m-type'),[['tone','Pure tone (whistle / ring)'],['narrow','Narrowband noise (hiss)']],()=>M.type,v=>{M.type=v;if(slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear);mRefresh()});
+  chips($('#m-type'),[['tone','Pure tone (whistle / ring)'],['narrow','Narrowband noise (hiss)']],()=>M.type,v=>{M.type=v;if(slots.match)startSlot('match',M.type,mParams(),null,M.ear);mRefresh()});
   $('#m-hz').textContent=fmtHz(M.f);$('#m-f').value=f2p(M.f);
   $('#m-bwbox').hidden=M.type!=='narrow';$('#m-bw').value=M.bw;$('#m-bwv').textContent=M.bw.toFixed(2);
   $('#m-saved').textContent=pitch?'Saved pitch: '+fmtHz(pitch)+' (used as the default in the other tabs)':'No pitch saved yet.';
 }
-function setMF(f){M.f=clamp(f,FMIN,FMAX);$('#m-hz').textContent=fmtHz(M.f);$('#m-f').value=f2p(M.f);if(slots.match)slots.match.b.set({f:M.f,bw:M.bw})}
+function setMF(f){M.f=clamp(f,FMIN,FMAX);$('#m-hz').textContent=fmtHz(M.f);$('#m-f').value=f2p(M.f);if(slots.match)slots.match.b.set(mParams())}
 $('#m-f').oninput=e=>setMF(p2f(+e.target.value));
-$('#m-bw').oninput=e=>{M.bw=+e.target.value;$('#m-bwv').textContent=M.bw.toFixed(2);if(slots.match)slots.match.b.set({f:M.f,bw:M.bw})};
+$('#m-bw').oninput=e=>{M.bw=+e.target.value;$('#m-bwv').textContent=M.bw.toFixed(2);if(slots.match)slots.match.b.set(mParams())};
 $('#m-odn').onclick=()=>setMF(M.f/2);$('#m-oup').onclick=()=>setMF(M.f*2);
 $('#m-sdn').onclick=()=>setMF(M.f/Math.pow(2,1/12));$('#m-sup').onclick=()=>setMF(M.f*Math.pow(2,1/12));
 $('#m-go').onclick=()=>{const v=+$('#m-num').value;if(v>=FMIN&&v<=FMAX)setMF(v);else toast('Enter '+FMIN+'–'+FMAX+' Hz')};
-$('#m-ear').onchange=e=>{M.ear=e.target.value;if(slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear)};
-$('#m-play').onclick=()=>{if(slots.match)stopSlot('match');else startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear)};
+$('#m-ear').onchange=e=>{M.ear=e.target.value;if(slots.match)startSlot('match',M.type,mParams(),null,M.ear)};
+$('#m-play').onclick=()=>{if(slots.match)stopSlot('match');else startSlot('match',M.type,mParams(),null,M.ear)};
 $('#m-oct').onclick=()=>{
-  if(!slots.match)startSlot('match',M.type,{f:M.f,bw:M.bw},null,M.ear);
+  if(!slots.match)startSlot('match',M.type,mParams(),null,M.ear);
   const base=M.f,seq=[[1,'Your pitch'],[2,'One octave higher'],[1,'Your pitch'],[.5,'One octave lower'],[1,'Back to your pitch']];
   seq.forEach(([m,l],i)=>timers.push(setTimeout(()=>{if(slots.match){slots.match.b.set({f:clamp(base*m,FMIN,FMAX)});$('#oct-msg').textContent=l}},i*1600)));
   timers.push(setTimeout(()=>{$('#oct-msg').textContent='Which one sounded closest to your tinnitus? Adjust if needed.'},seq.length*1600));
@@ -163,6 +165,7 @@ $('#m-save').onclick=()=>{
 /* ---------- EXPLORE ---------- */
 const E={a:'pink',f:pitch||1000,bw:.5,b:'none',bl:60,aEar:'both',bEar:'both'};
 function exParams(){return{f:E.f,bw:E.bw}}
+const startB=()=>startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar);
 function exRefresh(){
   chips($('#e-sounds'),SOUND_LIST,()=>E.a,v=>{E.a=v;if(v==='notch')E.bw=1;if(v==='narrow')E.bw=.5;if(slots.A)startSlot('A',E.a,exParams(),null,E.aEar);exRefresh()});
   $('#e-fbox').hidden=!needsF(E.a);$('#e-bwbox').hidden=!needsBw(E.a);
@@ -171,17 +174,17 @@ function exRefresh(){
   $('#e-bl').value=E.bl;$('#e-blv').textContent=E.bl+'%';
 }
 const bOpts=[['none','None']].concat(SOUND_LIST.filter(s=>!needsF(s[0])));
-$('#e-b').innerHTML=bOpts.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
-$('#e-b').onchange=e=>{E.b=e.target.value;if(slots.A){if(E.b==='none')stopSlot('B');else startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar)}};
+$('#e-b').innerHTML=optHtml(bOpts);
+$('#e-b').onchange=e=>{E.b=e.target.value;if(slots.A){if(E.b==='none')stopSlot('B');else startB()}};
 $('#e-a-ear').onchange=e=>{E.aEar=e.target.value;if(slots.A)startSlot('A',E.a,exParams(),null,E.aEar)};
-$('#e-b-ear').onchange=e=>{E.bEar=e.target.value;if(slots.B)startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar)};
+$('#e-b-ear').onchange=e=>{E.bEar=e.target.value;if(slots.B)startB()};
 $('#e-bl').oninput=e=>{E.bl=+e.target.value;$('#e-blv').textContent=E.bl+'%';if(slots.B)slots.B.g.gain.setTargetAtTime(E.bl/100,ctx.currentTime,.05)};
 $('#e-f').oninput=e=>{E.f=p2f(+e.target.value);$('#e-fv').textContent=fmtHz(E.f);if(slots.A)slots.A.b.set(exParams())};
 $('#e-bw').oninput=e=>{E.bw=+e.target.value;$('#e-bwv').textContent=E.bw.toFixed(2);if(slots.A)slots.A.b.set(exParams())};
 $('#e-play').onclick=()=>{
   if(slots.A){stopSlot('A',.8);stopSlot('B',.8);clearTimers();return}
   startSlot('A',E.a,exParams(),null,E.aEar);
-  if(E.b!=='none')startSlot('B',E.b,{f:1000,bw:.5},E.bl/100,E.bEar);
+  if(E.b!=='none')startB();
   const m=+$('#e-sleep').value;
   if(m>0)timers.push(setTimeout(()=>{stopSlot('A',10);stopSlot('B',10);toast('Sleep timer finished')},m*60000));
 };
@@ -252,7 +255,7 @@ function resetFlows(){S.i=-1;sUI();if(R.phase!=='idle')riReset();AB.i=-1;abRefre
 
 /* ---------- BLIND A/B ---------- */
 const AB={a:'pink',b:'notch',f:pitch||1000,n:6,i:-1,map:['a','b'],w:{a:0,b:0,tie:0},cur:0};
-const abOpts=SOUND_LIST.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+const abOpts=optHtml(SOUND_LIST);
 $('#ab-a').innerHTML=abOpts;$('#ab-b').innerHTML=abOpts;$('#ab-a').value=AB.a;$('#ab-b').value=AB.b;
 const abParams=t=>({f:AB.f,bw:t==='notch'?1:.5});
 function abRefresh(){
@@ -293,6 +296,8 @@ function persist(){store.set('tt_log',log);store.set('tt_tomb',tomb)}
 function addLog(e,quiet){e.t=Date.now();log.push(e);persist();toast(quiet?'Saved':'Saved to log')}
 const nice=f=>f<1000?Math.round(f/10)*10:Math.round(f/100)*100;
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
+const gKey=e=>e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');
+const gLabel=o=>NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):'');
 function barRow(label,right,val,max){
   const w=Math.min(100,Math.abs(val)/max*100);
   return `<div class="bar-row"><div class="t"><span>${esc(label)}</span><span>${esc(right)}</span></div><div class="b"><div class="${val<0?'neg':''}" style="width:${w}%"></div></div></div>`;
@@ -301,12 +306,12 @@ function renderResults(){
   const mask=log.filter(e=>e.mode==='explore'||e.mode==='scan'),ri=log.filter(e=>e.mode==='ri'),ab=log.filter(e=>e.mode==='ab');
   $('#res-ab').innerHTML=ab.length?ab.slice().reverse().map(e=>`<div class="bar-row"><div class="t"><span>${esc(NAME[e.sound])} vs ${esc(NAME[e.soundB])}${e.f?' @ '+esc(fmtHz(e.f)):''}</span><span>${e.winsA}–${e.winsB}${e.ties?' ('+e.ties+' tie)':''}</span></div><div class="b"><div style="width:${e.rounds?Math.round(e.winsA/e.rounds*100):0}%"></div></div></div>`).join('')+'<p class="muted">Bar = share of rounds the first-named sound won.</p>':'<p class="muted">No blind A/B tests yet.</p>';
   const g={};
-  mask.forEach(e=>{const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(g[k]=g[k]||{sound:e.sound,fs:[],loud:[],red:[]});const o=g[k];if(e.f)o.fs.push(e.f);o.loud.push(e.loud);if(e.delta!=null)o.red.push(e.delta);else if(e.baseline!=null)o.red.push(e.baseline-e.loud)});
-  const rows=Object.values(g).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.loud.length,loud:avg(o.loud),red:o.red.length?avg(o.red):null})).sort((a,b)=>(b.red==null?-b.loud:b.red)-(a.red==null?-a.loud:a.red));
+  mask.forEach(e=>{const k=gKey(e);(g[k]=g[k]||{sound:e.sound,fs:[],loud:[],red:[]});const o=g[k];if(e.f)o.fs.push(e.f);o.loud.push(e.loud);if(e.delta!=null)o.red.push(e.delta);else if(e.baseline!=null)o.red.push(e.baseline-e.loud)});
+  const rows=Object.values(g).map(o=>({label:gLabel(o),n:o.loud.length,loud:avg(o.loud),red:o.red.length?avg(o.red):null})).sort((a,b)=>(b.red==null?-b.loud:b.red)-(a.red==null?-a.loud:a.red));
   $('#res-mask').innerHTML=rows.length?'<p class="muted">Average annoyance change vs before the sound (positive = less annoying; red bar = made it worse).</p>'+rows.map(r=>barRow(r.label,(r.red!=null?'Δ '+(r.red>0?'+':'')+r.red.toFixed(1)+' · ':'')+'n='+r.n,r.red!=null?r.red:10-r.loud,10)).join(''):'<p class="muted">No trials yet. Use Explore or Scan to add some.</p>';
   const rg={};
-  ri.forEach(e=>{if(!e.post||!e.post.length)return;const k=e.sound+'|'+(e.f?Math.round(3*Math.log2(e.f/125)):'');(rg[k]=rg[k]||{sound:e.sound,fs:[],drop:[],per:[]});const o=rg[k];if(e.f)o.fs.push(e.f);o.drop.push(e.deltas?e.post[0].r:e.baseline-e.post[0].r);let per=0;e.post.forEach(p=>{if(e.deltas?p.r>0:p.r<e.baseline)per=Math.max(per,p.s)});o.per.push(per)});
-  const rr=Object.values(rg).map(o=>({label:NAME[o.sound]+(o.fs.length?' ~'+fmtHz(nice(Math.exp(avg(o.fs.map(Math.log))))):''),n:o.drop.length,drop:avg(o.drop),per:avg(o.per)})).sort((a,b)=>b.drop-a.drop);
+  ri.forEach(e=>{if(!e.post||!e.post.length)return;const k=gKey(e);(rg[k]=rg[k]||{sound:e.sound,fs:[],drop:[],per:[]});const o=rg[k];if(e.f)o.fs.push(e.f);o.drop.push(e.deltas?e.post[0].r:e.baseline-e.post[0].r);let per=0;e.post.forEach(p=>{if(e.deltas?p.r>0:p.r<e.baseline)per=Math.max(per,p.s)});o.per.push(per)});
+  const rr=Object.values(rg).map(o=>({label:gLabel(o),n:o.drop.length,drop:avg(o.drop),per:avg(o.per)})).sort((a,b)=>b.drop-a.drop);
   $('#res-ri').innerHTML=rr.length?rr.map(r=>barRow(r.label,'drop '+r.drop.toFixed(1)+' · lower for ~'+Math.round(r.per)+' s · n='+r.n,r.drop,10)).join(''):'<p class="muted">No residual inhibition sessions yet.</p>';
   const recent=log.map((e,i)=>({e,i})).slice(-30).reverse();
   $('#res-log').innerHTML=recent.length?'<table><tr><th>When</th><th>Sound</th><th>Result</th><th></th></tr>'+recent.map(({e,i})=>{
@@ -334,7 +339,7 @@ $('#x-clear').onclick=function(){
 
 /* ---------- BAR / INIT ---------- */
 $('#stop').onclick=()=>{stopAll(.1);toast('Stopped')};
-const clampV=v=>Math.max(0,Math.min(100,v));
+const clampV=v=>clamp(v,0,100);
 $('#vl').oninput=e=>{const v=+e.target.value;link?setVols(v,clampV(vR+v-vL)):setVols(v,vR)};
 $('#vr').oninput=e=>{const v=+e.target.value;link?setVols(clampV(vL+v-vR),v):setVols(vL,v)};
 function linkUI(){$('#link').classList.toggle('on',link);$('#link').setAttribute('aria-pressed',link)}

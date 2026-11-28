@@ -8,6 +8,7 @@ $page_desc  = $page_desc ?? ('Free tinnitus sound tool from ' . $b['name'] . '. 
 $page_path  = $page_path ?? '/';
 $body_class = $body_class ?? '';
 $meta_robots = $meta_robots ?? 'index,follow';
+$canonical  = nwd_url($b['key'], $page_path);
 ?><!doctype html>
 <html lang="<?= e($b['lang']) ?>" data-brand="<?= e($b['key']) ?>">
 <head>
@@ -16,14 +17,14 @@ $meta_robots = $meta_robots ?? 'index,follow';
 <meta name="robots" content="<?= e($meta_robots) ?>">
 <title><?= e($page_title) ?></title>
 <meta name="description" content="<?= e($page_desc) ?>">
-<link rel="canonical" href="<?= e(nwd_url($b['key'], $page_path)) ?>">
+<link rel="canonical" href="<?= e($canonical) ?>">
 <?php foreach (NWD_BRANDS as $k => $x): ?>
 <link rel="alternate" hreflang="<?= e($x['lang']) ?>" href="<?= e(nwd_url($k, $page_path)) ?>">
 <?php endforeach; ?>
 <link rel="alternate" hreflang="x-default" href="<?= e(nwd_url('us', $page_path)) ?>">
 <meta property="og:title" content="<?= e($page_title) ?>">
 <meta property="og:description" content="<?= e($page_desc) ?>">
-<meta property="og:url" content="<?= e(nwd_url($b['key'], $page_path)) ?>">
+<meta property="og:url" content="<?= e($canonical) ?>">
 <meta property="og:locale" content="<?= e(str_replace('-', '_', $b['lang'])) ?>">
 <meta name="theme-color" content="<?= $b['key'] === 'nz' ? '#06171f' : '#0f172a' ?>">
 <link rel="stylesheet" href="/assets/css/styles.css?v=3">
