@@ -54,13 +54,18 @@ const NWD_BRANDS = [
     ],
 ];
 
+// Bare host name: lowercase, no port, no leading "www.".
+function nwd_host(string $host): string
+{
+    return preg_replace('/^www\./', '', strtolower(preg_replace('/:\d+$/', '', $host)));
+}
+
 function nwd_brand_key(string $host, ?string $override = null): string
 {
     if ($override !== null && isset(NWD_BRANDS[$override])) {
         return $override;
     }
-    $host = strtolower(preg_replace('/:\d+$/', '', $host));
-    $host = preg_replace('/^www\./', '', $host);
+    $host = nwd_host($host);
     foreach (NWD_BRANDS as $key => $b) {
         if ($host === $b['host']) {
             return $key;
@@ -75,7 +80,7 @@ function nwd_brand(): array
     if ($brand === null) {
         // The override is for local testing only; production hosts always win.
         $host = $_SERVER['HTTP_HOST'] ?? '';
-        $isProd = in_array(preg_replace('/^www\./', '', strtolower($host)), array_column(NWD_BRANDS, 'host'), true);
+        $isProd = in_array(nwd_host($host), array_column(NWD_BRANDS, 'host'), true);
         $override = (!$isProd && isset($_GET['brand'])) ? (string) $_GET['brand'] : null;
         $brand = NWD_BRANDS[nwd_brand_key($host, $override)];
     }
