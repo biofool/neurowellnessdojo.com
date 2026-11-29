@@ -34,13 +34,6 @@ JSONC_FILES = {
 }
 
 
-def _repo_root(file: Path) -> Path | None:
-    for cand in (file.parent, *file.parents):
-        if (cand / ".git").exists():
-            return cand
-    return None
-
-
 def _py_check(file: Path) -> list[str]:
     try:
         compile(file.read_bytes(), str(file), "exec")
@@ -52,20 +45,9 @@ def _py_check(file: Path) -> list[str]:
 
 
 def _ruff(file: Path) -> list[str]:
-    # Prefer a repo venv ruff over whatever is on PATH, but never walk above
-    # the file's git root — a planted .venv in an ancestor dir would otherwise
-    # execute attacker code on every edit. shortcut: a venv planted inside a
-    # hostile repo itself still runs; treat working in untrusted clones as
-    # trusted-context only.
-    root = _repo_root(file)
-    if root is not None:
-        for cand in (file.parent, *file.parents):
-            for rel in (".venv/bin/ruff", "backend/.venv/bin/ruff", "venv/bin/ruff"):
-                p = cand / rel
-                if p.is_file():
-                    return _run([str(p), "check", "--output-format=concise", str(file)])
-            if cand == root:
-                break
+    # Never execute repository-controlled .venv binaries from a hook: a
+    # hostile clone could plant one and run code on every edit. Use only the
+    # operator-controlled ruff on PATH, with a stdlib syntax fallback.
     if shutil.which("ruff"):
         return _run(["ruff", "check", "--output-format=concise", str(file)])
     return _py_check(file)
@@ -87,45 +69,78 @@ def _run(cmd: list[str], cwd: Path | None = None) -> list[str]:
     return [out[:MAX_OUT]] if out else []
 
 
+def _php_check(file: Path) -> list[str]:
+    if not shutil.which("php"):
+        return []
+    return _run(["php", "-l", str(file)])
+
+
+def _node_check(file: Path) -> list[str]:
+    if not shutil.which("node"):
+        return []
+    return _run(["node", "--check", str(file)])
+
+
+def _sh_check(file: Path) -> list[str]:
+    out = _run(["bash", "-n", str(file)])
+    if not out and shutil.which("shellcheck"):
+        out = _run(["shellcheck", "-S", "error", str(file)])
+    return out
+
+
+def _json_check(file: Path) -> list[str]:
+    if file.name in JSONC_FILES:
+        return []
+    return _run([sys.executable, "-m", "json.tool", str(file)])
+
+
+def _go_check(file: Path) -> list[str]:
+    if not shutil.which("gofmt"):
+        return []
+    try:
+        # -e: report parse errors (stderr) too — gofmt -l alone lists
+        # nothing for syntactically invalid files.
+        r = subprocess.run(["gofmt", "-e", "-l", str(file)],
+                           capture_output=True, text=True, timeout=TIMEOUT)
+        if r.stdout.strip():
+            return [f"{file.name}: not gofmt-clean (run gofmt -w)"]
+        if r.returncode != 0 or r.stderr.strip():
+            return [f"{file.name}: {r.stderr.strip()[:MAX_OUT]}"]
+    except FileNotFoundError:
+        pass
+    except subprocess.TimeoutExpired:
+        return ["gofmt: timed out — could not check file"]
+    except OSError as e:
+        return [f"gofmt: failed to run ({e}) — could not check file"]
+    return []
+
+
+def _yaml_check(file: Path) -> list[str]:
+    if importlib.util.find_spec("yaml") is None:
+        return []
+    return _run([sys.executable, "-c",
+                 "import sys,yaml; yaml.safe_load(open(sys.argv[1]))", str(file)])
+
+
+_HANDLERS = {
+    ".py": _ruff,
+    ".php": _php_check,
+    ".js": _node_check,
+    ".mjs": _node_check,
+    ".cjs": _node_check,
+    ".json": _json_check,
+    ".go": _go_check,
+    ".yml": _yaml_check,
+    ".yaml": _yaml_check,
+}
+
+
 def checks_for(file: Path) -> list[str]:
     ext = file.suffix.lower()
-    name = file.name
-    if ext == ".py":
-        return _ruff(file)
-    if ext == ".php" and shutil.which("php"):
-        return _run(["php", "-l", str(file)])
-    if ext in (".js", ".mjs", ".cjs") and shutil.which("node"):
-        return _run(["node", "--check", str(file)])
-    if ext in (".sh", ".bash") or name.endswith(".sh"):
-        out = _run(["bash", "-n", str(file)])
-        if not out and shutil.which("shellcheck"):
-            out = _run(["shellcheck", "-S", "error", str(file)])
-        return out
-    if ext == ".json" and name not in JSONC_FILES:
-        return _run([sys.executable, "-m", "json.tool", str(file)])
-    if ext == ".go" and shutil.which("gofmt"):
-        try:
-            # -e: report parse errors (stderr) too — gofmt -l alone lists
-            # nothing for syntactically invalid files.
-            r = subprocess.run(["gofmt", "-e", "-l", str(file)],
-                               capture_output=True, text=True, timeout=TIMEOUT)
-            if r.stdout.strip():
-                return [f"{file.name}: not gofmt-clean (run gofmt -w)"]
-            if r.returncode != 0 or r.stderr.strip():
-                return [f"{file.name}: {r.stderr.strip()[:MAX_OUT]}"]
-        except FileNotFoundError:
-            pass
-        except subprocess.TimeoutExpired:
-            return ["gofmt: timed out — could not check file"]
-        except OSError as e:
-            return [f"gofmt: failed to run ({e}) — could not check file"]
-        return []
-    if ext in (".yml", ".yaml"):
-        if importlib.util.find_spec("yaml") is None:
-            return []
-        return _run([sys.executable, "-c",
-                     "import sys,yaml; yaml.safe_load(open(sys.argv[1]))", str(file)])
-    return []
+    if ext in (".sh", ".bash") or file.name.endswith(".sh"):
+        return _sh_check(file)
+    handler = _HANDLERS.get(ext)
+    return handler(file) if handler else []
 
 
 def main() -> None:
