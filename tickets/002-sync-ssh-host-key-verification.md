@@ -34,3 +34,12 @@ channel. Run shell syntax checks and a real dry-run before merge.
 
 Verification run locally: `bash -n sync.sh` pass; git grep shows no remaining
 `StrictHostKeyChecking=no` outside this ticket.
+
+## Recommendation
+
+Seed host keys through a controlled channel before the next sync. Preferred
+sources are the server's own `/etc/ssh/ssh_host_*_key.pub` files or an
+owner-verified fingerprint copied out-of-band. Do not use network-only
+`ssh-keyscan` as sole verification for high-value deploys. After the LAN or
+archive-peer key is seeded, replace remaining `accept-new` uses with
+`StrictHostKeyChecking=yes` where possible.
