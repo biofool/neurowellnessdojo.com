@@ -1,6 +1,6 @@
 # Ticket 002: sync.sh disables SSH host-key verification
 
-**Status:** Open
+**Status:** Resolved locally 2026-11-29 — owner host-key seeding and deploy remain
 **Created:** 2026-11-29
 **Severity:** High
 
