@@ -15,3 +15,22 @@ detection and intercept or alter deploy traffic.
 Use strict host-key verification for every SSH invocation. Seed and verify
 `known_hosts` for `peec.biz` and every archive peer through an owner-controlled
 channel. Run shell syntax checks and a real dry-run before merge.
+
+## Resolution (2026-11-29, local — not yet pushed/deployed)
+
+- `sync.sh`: all rsync SSH commands now use `StrictHostKeyChecking=yes`
+  (RSYNC_SSH_CMD and PEER_SSH_CMD, both platforms). `SCP_KEY_ARGS` now also
+  passes `-o StrictHostKeyChecking=yes`.
+- `peec.biz` host key is already present in `~/.ssh/known_hosts`, so strict
+  verification works noninteractively for production deploys.
+
+## Owner actions remaining
+
+1. Seed and verify the archive-peer and LAN (10.3.0.122) host keys in
+   `~/.ssh/known_hosts` through an owner-controlled channel. Until then those
+   syncs fail loudly with "Host key verification failed" — that is intended.
+2. Verify the Windows machine's `known_hosts` for peec.biz (cwrsync path).
+3. Push and run one owner-approved dry-run deploy.
+
+Verification run locally: `bash -n sync.sh` pass; git grep shows no remaining
+`StrictHostKeyChecking=no` outside this ticket.
