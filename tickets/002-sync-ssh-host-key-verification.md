@@ -49,3 +49,12 @@ The peec.biz public host keys are backed up in pass-cli item
 `host-ssh-public-host-keys` in the `repo-bootstrap` vault. The LAN/archive
 host key backup is incomplete because the host was unreachable from this
 network; CloudManagement ticket 004 tracks that gap.
+
+## Update (2026-11-30 — LAN key backup)
+
+The LAN host `10.3.0.122` is reachable over the repaired Vigilent VPN. Strict
+SSH from this Linux host succeeds. Its active public host keys were read from
+the host's own `/etc/ssh/ssh_host_*_key.pub` files and backed up in pass-cli
+vault `repo-bootstrap`, item `lan-ssh-public-host-keys`. Windows cwrsync
+`known_hosts` remains unverified because the Windows filesystem is not reachable
+from this Linux session.
