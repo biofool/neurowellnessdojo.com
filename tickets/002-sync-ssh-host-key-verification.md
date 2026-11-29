@@ -40,6 +40,12 @@ Verification run locally: `bash -n sync.sh` pass; git grep shows no remaining
 Seed host keys through a controlled channel before the next sync. Preferred
 sources are the server's own `/etc/ssh/ssh_host_*_key.pub` files or an
 owner-verified fingerprint copied out-of-band. Do not use network-only
-`ssh-keyscan` as sole verification for high-value deploys. After the LAN or
-archive-peer key is seeded, replace remaining `accept-new` uses with
-`StrictHostKeyChecking=yes` where possible.
+`ssh-keyscan` as sole verification for high-value deploys. All deploy paths use
+`StrictHostKeyChecking=yes`.
+
+## Update (2026-11-30)
+
+The peec.biz public host keys are backed up in pass-cli item
+`host-ssh-public-host-keys` in the `repo-bootstrap` vault. The LAN/archive
+host key backup is incomplete because the host was unreachable from this
+network; CloudManagement ticket 004 tracks that gap.
