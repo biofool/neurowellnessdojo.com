@@ -31,7 +31,7 @@ KNOWN_REMOTES=(
     "peec.biz|peecbiz|public_html/${SITE_NAME}/|Production server (peec.biz)"
     "10.3.0.122|kkron|~/projects/${SITE_NAME}/|Local LAN server (10.3.0.122)"
 )
-SCP_KEY_ARGS=(-i "$SSH_KEY")
+SCP_KEY_ARGS=(-i "$SSH_KEY" -o StrictHostKeyChecking=yes)
 LOGS_DIR="${LOCAL_PATH}/logs/"
 ACCESS_LOG_PATH="access-logs/${SITE_NAME}.peec.biz-ssl_log"
 ARCHIVE_LOG_PATH="logs/${SITE_NAME}.peec.biz-ssl_log"
@@ -40,7 +40,7 @@ if [[ "$(uname -s)" == "Linux" ]]; then
     RSYNC_BIN="rsync"
     RSYNC_KEY="$HOME/.ssh/quantumaikido_ed25519"
     RSYNC_LOCAL="$LOCAL_PATH"
-    RSYNC_SSH_CMD="ssh -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"
+    RSYNC_SSH_CMD="ssh -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
 else
     # cwrsync paths (Cygwin-based, needs /cygdrive/ and its own ssh)
     RSYNC_BIN="/c/ProgramData/chocolatey/lib/rsync/tools/bin/rsync.exe"
@@ -48,7 +48,7 @@ else
     RSYNC_KEY="/cygdrive/c/Users/sensie-ok/.ssh/quantumaikido_ed25519"
     RSYNC_KNOWN="/cygdrive/c/Users/sensie-ok/.ssh/known_hosts"
     RSYNC_LOCAL="/cygdrive/c/Users/sensie-ok/websites/quantumaikido.com/"
-    RSYNC_SSH_CMD="$RSYNC_SSH -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=$RSYNC_KNOWN"
+    RSYNC_SSH_CMD="$RSYNC_SSH -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RSYNC_KNOWN"
 fi
 RSYNC_REMOTE="${REMOTE_USER}@${REMOTE_HOST}:${REMOTE_PATH}"
 
@@ -64,9 +64,9 @@ unset _env
 UPLOADS_LOCAL="${RSYNC_LOCAL}private/uploads/"
 UPLOADS_REMOTE="${ARCHIVE_PEER_USER}@${ARCHIVE_PEER_HOST}:${ARCHIVE_PEER_PATH}"
 if [[ "$(uname -s)" == "Linux" ]]; then
-    PEER_SSH_CMD="ssh -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no"
+    PEER_SSH_CMD="ssh -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
 else
-    PEER_SSH_CMD="$RSYNC_SSH -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=$RSYNC_KNOWN"
+    PEER_SSH_CMD="$RSYNC_SSH -i $RSYNC_KEY -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$RSYNC_KNOWN"
 fi
 
 # Always-excluded files — mirrors .gitignore plus additional local artifacts
