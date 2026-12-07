@@ -9,7 +9,10 @@ Usage:
     python3 scripts/jev_review.py            # review @{u}..HEAD (unpushed commits)
     python3 scripts/jev_review.py --staged   # review staged changes
     python3 scripts/jev_review.py HEAD~3     # review an explicit ref range
-    python3 scripts/jev_review.py --strict   # exit 1 when unavailable or flagged
+    python3 scripts/jev_review.py --strict   # exit 1 when unavailable or flagged;
+                                # invalid/exhausted key passes with a warning
+    python3 scripts/jev_review.py --allow-untrusted
+                                             # permit harvested/generated data diffs
 
 Credential contract:
     Set exactly one of JEV_API_KEY or OPENROUTER_API_KEY in the environment.
@@ -18,6 +21,12 @@ Credential contract:
 
 Optional env:
     JEV_MODEL      default jev-latest
+    JEV_UNTRUSTED_PREFIXES
+                   comma-separated path prefixes treated as harvested/generated
+                   content (default: data/,site/,site-hard/,site-staging/).
+                   Diffs touching them are not sent to the review API unless
+                   --allow-untrusted is given — their content can originate
+                   outside the repo, so it is doubly untrusted.
 
 Install as a pre-push hook (optional):
     ln -s ../../scripts/jev_review.py .git/hooks/pre-push
@@ -31,7 +40,7 @@ import urllib.error
 import urllib.request
 
 # Canonical copy lives in biofool/starter/scripts/ — sync, never edit vendored copies.
-__version__ = "2026.11.29b"
+__version__ = "2026.12.07"
 
 MAX_DIFF = 12000  # chars; keep state small per Jev guidance
 JEV_URL = "https://openrouter.ai/api/alpha/decisions"  # fixed trusted endpoint
@@ -105,7 +114,8 @@ SECRET_RES = [
     re.compile(r"\bAIza[0-9A-Za-z_-]{35}\b"),
     re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
     re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{10,}\b"),
-    re.compile(r"(?i)(secret|token|api[_-]?key|password)\s*[:=]\s*['\"]?[A-Za-z0-9_/+\-.]{20,}"),
+    re.compile(r"(?i)(secret|token|api[_-]?key|password)\w*['\"]?\s*[:=]\s*['\"]?[A-Za-z0-9_/+\-.]{20,}"),
+    re.compile(r"\b[sr]k_live_[A-Za-z0-9]{16,}\b"),
 ]
 PRIVATE_KEY_RE = SECRET_RES[0]
 
@@ -121,6 +131,43 @@ def has_secret(diff):
             if PRIVATE_KEY_RE.search(line):
                 return True
     return False
+
+
+DEFAULT_UNTRUSTED_PREFIXES = ("data/", "site/", "site-hard/", "site-staging/")
+
+
+def untrusted_prefixes():
+    raw = os.environ.get("JEV_UNTRUSTED_PREFIXES", "").strip()
+    if raw:
+        return tuple(p for p in (s.strip() for s in raw.split(",")) if p)
+    return DEFAULT_UNTRUSTED_PREFIXES
+
+
+def untrusted_paths(diff):
+    """Harvested/generated paths in the diff whose content can originate
+    outside the repo (scraped data, generated sites) — prompt-injection risk
+    beyond ordinary untrusted code."""
+    prefixes = untrusted_prefixes()
+    paths = set()
+    for line in diff.splitlines():
+        if line.startswith("+++ b/"):
+            path = line[6:].strip()
+            if path.startswith(prefixes):
+                paths.add(path)
+    return sorted(paths)
+
+
+def blocked_diff_reason(diff, allow_untrusted):
+    """Reason the diff must not leave the machine, or None."""
+    if has_secret(diff):
+        return ("possible secret in diff — not sent to review API\n"
+                "jev-review: FLAGGED — inspect the diff for credentials")
+    untrusted = untrusted_paths(diff)
+    if untrusted and not allow_untrusted:
+        return (f"harvested/generated diff content not sent "
+                f"({len(untrusted)} file(s), e.g. {untrusted[0]}) — "
+                f"use --allow-untrusted to opt in")
+    return None
 
 
 def outgoing_diff(ref):
@@ -169,7 +216,13 @@ def jev(state):
         with _OPENER.open(req, timeout=120) as r:
             return json.loads(r.read())
     except urllib.error.HTTPError as e:
-        return {"error": f"HTTP {e.code} via {name}"}
+        out = {"error": f"HTTP {e.code} via {name}"}
+        # 401/403 invalid key, 402/429 exhausted quota/billing — owner decision
+        # 2026-12-07: these pass with a loud warning even in --strict, so an
+        # expired or drained key never blocks pushes.
+        if e.code in (401, 402, 403, 429):
+            out["key_or_quota"] = True
+        return out
     except Exception as e:
         return {"error": f"{type(e).__name__}: {e}"}
 
@@ -189,14 +242,27 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     strict = "--strict" in sys.argv
     staged = "--staged" in sys.argv
+    allow_untrusted = "--allow-untrusted" in sys.argv
 
     if "--selftest" in sys.argv:
         assert has_secret("+ KEY=" + '"AKIA' + 'IOSFODNN7EXAMPLE"')
         assert has_secret("- -----BEGIN " + "RSA PRIVATE KEY-----")
         assert has_secret('+ api_' + 'key = "abcdef1234567890abcdef12"')
+        # keyword-side quote/word regression (story_graph#705): JSON style,
+        # suffixed names, aws-style lowercase assignment, stripe live keys
+        assert has_secret('+ "api_' + 'key": "abcdef1234567890abcdef12"')
+        assert has_secret('+ "pass' + 'word": "abcdef1234567890abcdef12"')
+        assert has_secret('+ MY_SECRET_' + 'KEY=abcdef1234567890abcdef12')
+        assert has_secret('+ AUTH_TOKEN_' + 'VALUE=abcdef1234567890abcdef12')
+        assert has_secret('+ aws_secret_access_' + 'key=abcdef1234567890abcdef12')
+        assert has_secret('+ sk_' + 'live_abcdef1234567890abcd')
+        assert has_secret('+ rk_' + 'live_abcdef1234567890abcd')
         assert not has_secret("+ STORY_GRAPH_INGEST_EMAIL=x@y.com")
         assert not has_secret("+ PROXY_SHARED_SECRET=${PROXY}")
         assert JEV_URL == "https://openrouter.ai/api/alpha/decisions"
+        assert untrusted_paths("+++ b/data/studios.jsonl\n") == ["data/studios.jsonl"]
+        assert untrusted_paths("+++ b/scripts/jev_review.py\n") == []
+        assert untrusted_paths("+++ b/data/x\n+++ b/site/y\n") == ["data/x", "site/y"]
         print("jev-review: selftest ok")
         return 0
 
@@ -209,9 +275,9 @@ def main():
         print("jev-review: no changes to review")
         return 0
 
-    if has_secret(diff):
-        print("jev-review: possible secret in diff — not sent to review API")
-        print("jev-review: FLAGGED — inspect the diff for credentials")
+    blocked = blocked_diff_reason(diff, allow_untrusted)
+    if blocked:
+        print("jev-review: " + blocked)
         return 1 if strict else 0
 
     repo = os.path.basename(os.getcwd())
@@ -229,6 +295,11 @@ def main():
     out = jev(state)
     if "error" in out:
         print(f"jev-review: unavailable ({out['error']}) — skipping review")
+        if out.get("key_or_quota"):
+            print("jev-review: WARNING — key invalid or quota exhausted; review "
+                  "silently OFF until the key is fixed. Passing per owner decision "
+                  "2026-12-07.")
+            return 0
         return 1 if strict else 0
 
     answers = out.get("answers", out)
