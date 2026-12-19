@@ -24,6 +24,10 @@ return [
     'variant_cookie' => 'nwd_variant',
     'variant_cookie_ttl' => 60 * 60 * 24 * 365, // one year
 
+    // Email the intake address on every new page visit (throttled per session).
+    // Set false to stop page-visit emails; the contact form will still send intake emails.
+    'notify_visits' => false,
+
     // Set true while building. Hides the live site behind a notice.
     'maintenance' => false,
 ];

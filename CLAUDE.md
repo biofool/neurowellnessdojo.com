@@ -50,7 +50,7 @@ index.php (or contact.php)
 ### Email (`includes/mail.php`)
 
 - `nwd_send_mail()` — thin wrapper around PHP `mail()` with consistent headers
-- `nwd_notify_visit()` — emails intake address on page visit; throttled to once per session
+- `nwd_notify_visit()` — emails intake address on page visit; throttled to once per session. Controlled by `$config['notify_visits']` (default `false`).
 
 ### Sheet logging (`apps-script.gs`)
 
