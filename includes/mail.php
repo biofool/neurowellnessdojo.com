@@ -23,6 +23,9 @@ function nwd_send_mail(array $config, string $to, string $subject, string $body,
  */
 function nwd_notify_visit(array $config, string $page): void
 {
+    if (empty($config['notify_visits'])) {
+        return;
+    }
     if (session_status() === PHP_SESSION_NONE) {
         session_start();
     }
