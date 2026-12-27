@@ -8,7 +8,13 @@ exits 2 so the agent sees and can fix its own mistakes. Exit 0 = silent.
 Canonical copy lives in biofool/magic-compact-devin (src/post_edit_lint.py);
 identical copies may be vendored at .claude/hooks/post_edit_lint.py.
 Stdlib only. Every check no-ops when its tool is absent.
+
+Versioning: bump __version__ on every behavioral change so vendored copies
+can be diffed by stamp, not just by hash (issue #2). Detect drift with
+scripts/check_vendored_drift.py in the canonical repo.
 """
+
+__version__ = "1.3.0"
 
 import importlib.util
 import json
@@ -24,6 +30,7 @@ EDIT_TOOLS = {
 }
 TIMEOUT = 20
 MAX_OUT = 1200
+PHP_MAX_LINES = 250
 
 # These .json files allow comments/trailing commas — json.tool would
 # false-fail on every valid edit.
@@ -32,13 +39,6 @@ JSONC_FILES = {
     "settings.json", "launch.json", "tasks.json", "extensions.json",
     ".code-workspace",
 }
-
-
-def _repo_root(file: Path) -> Path | None:
-    for cand in (file.parent, *file.parents):
-        if (cand / ".git").exists():
-            return cand
-    return None
 
 
 def _py_check(file: Path) -> list[str]:
@@ -52,20 +52,9 @@ def _py_check(file: Path) -> list[str]:
 
 
 def _ruff(file: Path) -> list[str]:
-    # Prefer a repo venv ruff over whatever is on PATH, but never walk above
-    # the file's git root — a planted .venv in an ancestor dir would otherwise
-    # execute attacker code on every edit. shortcut: a venv planted inside a
-    # hostile repo itself still runs; treat working in untrusted clones as
-    # trusted-context only.
-    root = _repo_root(file)
-    if root is not None:
-        for cand in (file.parent, *file.parents):
-            for rel in (".venv/bin/ruff", "backend/.venv/bin/ruff", "venv/bin/ruff"):
-                p = cand / rel
-                if p.is_file():
-                    return _run([str(p), "check", "--output-format=concise", str(file)])
-            if cand == root:
-                break
+    # Only ruff from PATH — never execute a binary found inside the repo
+    # being edited: a hostile clone plants .venv/bin/ruff and gets code
+    # execution on every edit. Without PATH ruff, compile() alone remains.
     if shutil.which("ruff"):
         return _run(["ruff", "check", "--output-format=concise", str(file)])
     return _py_check(file)
@@ -87,13 +76,40 @@ def _run(cmd: list[str], cwd: Path | None = None) -> list[str]:
     return [out[:MAX_OUT]] if out else []
 
 
+def _php_checks(file: Path) -> list[str]:
+    out = _run(["php", "-l", str(file)]) if shutil.which("php") else []
+    # File-length gate — stdlib line count, skips blanks and //,#,/* */ lines.
+    try:
+        n, block = 0, False
+        for line in file.open(encoding="utf-8", errors="replace"):
+            s = line.strip()
+            if block:
+                if "*/" in s:
+                    block = False
+                continue
+            if not s or s.startswith(("//", "#")):
+                continue
+            if s.startswith("/*"):
+                if "*/" not in s:
+                    block = True
+                continue
+            n += 1
+    except OSError:
+        return out
+    if n > PHP_MAX_LINES:
+        out.append(
+            f"{file.name}: {n} non-comment lines exceeds max {PHP_MAX_LINES}"
+            " — split the file")
+    return out
+
+
 def checks_for(file: Path) -> list[str]:
     ext = file.suffix.lower()
     name = file.name
     if ext == ".py":
         return _ruff(file)
-    if ext == ".php" and shutil.which("php"):
-        return _run(["php", "-l", str(file)])
+    if ext == ".php":
+        return _php_checks(file)
     if ext in (".js", ".mjs", ".cjs") and shutil.which("node"):
         return _run(["node", "--check", str(file)])
     if ext in (".sh", ".bash") or name.endswith(".sh"):
@@ -102,7 +118,7 @@ def checks_for(file: Path) -> list[str]:
             out = _run(["shellcheck", "-S", "error", str(file)])
         return out
     if ext == ".json" and name not in JSONC_FILES:
-        return _run([sys.executable, "-m", "json.tool", str(file)])
+        return _run([sys.executable, "-I", "-m", "json.tool", str(file)])
     if ext == ".go" and shutil.which("gofmt"):
         try:
             # -e: report parse errors (stderr) too — gofmt -l alone lists
@@ -123,8 +139,15 @@ def checks_for(file: Path) -> list[str]:
     if ext in (".yml", ".yaml"):
         if importlib.util.find_spec("yaml") is None:
             return []
+        # Not -I: that also drops user site-packages, where pyyaml may
+        # live. The repo-controlled-cwd risk is removed by running from
+        # the system temp dir — sys.path[0] for -c is the cwd, never the
+        # repo. (story_graph#724: a repo json.py/yaml.py otherwise
+        # executes on every edit.)
+        import tempfile
         return _run([sys.executable, "-c",
-                     "import sys,yaml; yaml.safe_load(open(sys.argv[1]))", str(file)])
+                     "import sys,yaml; yaml.safe_load(open(sys.argv[1]))", str(file)],
+                    cwd=Path(tempfile.gettempdir()))
     return []
 
 
