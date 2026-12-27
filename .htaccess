@@ -5,14 +5,13 @@ DirectoryIndex index.php
     Require all denied
 </FilesMatch>
 
-<DirectoryMatch "/includes(/|$)">
-    Require all denied
-</DirectoryMatch>
-
 # Force HTTPS (uncomment after installing SSL):
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Block direct access to includes/ (DirectoryMatch is invalid in .htaccess).
+RewriteRule ^includes/ - [F,L]
 
 # Modern 404 routing
 ErrorDocument 404 /404.php
@@ -27,5 +26,5 @@ ServerSignature Off
 
 # Cache CSS for a week
 <FilesMatch "\.css$">
-    Header set Cache-Control "max-age=600, public"
+    Header set Cache-Control "max-age=604800, public"
 </FilesMatch>

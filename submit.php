@@ -70,7 +70,14 @@ $body     = "New intake submission.\n\n"
           . "{$message}\n";
 
 $extraHeaders = ['Reply-To: ' . $email];
-$sent = @nwd_send_mail($config, $config['intake_email'], $subject, $body, $extraHeaders);
+$sent = nwd_send_mail($config, $config['intake_email'], $subject, $body, $extraHeaders);
+
+if (!$sent) {
+    error_log('nwd: intake mail() failed for submission from ' . $email);
+    http_response_code(500);
+    echo "Something went wrong on our end and your message was not sent. Nothing was recorded. Please try again in a few minutes, or email us directly from the <a href='/contact.php'>contact page</a>.";
+    exit;
+}
 
 // Also POST to Google Sheets webhook, if configured.
 // Failures here don't block — the email is the source of truth.
