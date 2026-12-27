@@ -14,7 +14,7 @@ can be diffed by stamp, not just by hash (issue #2). Detect drift with
 scripts/check_vendored_drift.py in the canonical repo.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.3.1"
 
 import importlib.util
 import json
@@ -140,14 +140,12 @@ def checks_for(file: Path) -> list[str]:
         if importlib.util.find_spec("yaml") is None:
             return []
         # Not -I: that also drops user site-packages, where pyyaml may
-        # live. The repo-controlled-cwd risk is removed by running from
-        # the system temp dir — sys.path[0] for -c is the cwd, never the
-        # repo. (story_graph#724: a repo json.py/yaml.py otherwise
-        # executes on every edit.)
-        import tempfile
+        # live. -c puts the cwd on sys.path as ''; drop it before importing
+        # yaml, so a yaml.py in the cwd (the repo, or a shared temp dir) is
+        # never executed (story_graph#724). sys itself is built in.
         return _run([sys.executable, "-c",
-                     "import sys,yaml; yaml.safe_load(open(sys.argv[1]))", str(file)],
-                    cwd=Path(tempfile.gettempdir()))
+                     "import sys; sys.path[:] = [p for p in sys.path if p];"
+                     " import yaml; yaml.safe_load(open(sys.argv[1]))", str(file)])
     return []
 
 
