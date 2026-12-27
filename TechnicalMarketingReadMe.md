@@ -4,7 +4,7 @@
 
 A referral landing page for a nervous-system self-regulation coaching practice
 that helps dental-anxiety patients learn practical relaxation skills — with
-A/B testing, intake forms, and Google Sheets integration.
+A/B testing and email-based intake forms.
 
 ## Target Users / Personas
 
@@ -14,7 +14,7 @@ A/B testing, intake forms, and Google Sheets integration.
 - **Referring dentists** — Dental professionals who refer patients to the
   coaching practice via a gated referral page with an access code.
 - **The coach / practice operator** — Kenneth Kron, who receives intake
-  notifications, manages submissions in Google Sheets, and follows up with
+  notifications, manages submissions from the intake email, and follows up with
   prospective clients.
 
 ## Key Features (Grounded in Code)
@@ -25,27 +25,23 @@ A/B testing, intake forms, and Google Sheets integration.
   (`includes/variant.php`).
 - **Intake form with CSRF + honeypot** — Contact form with CSRF token
   protection, honeypot field for bot detection, and light rate limiting (one
-  submission per 60 seconds per session) (`submit.php`).
-- **Dual delivery: email + Google Sheets** — Form submissions are emailed to
-  the intake address and optionally posted to a Google Sheets webhook via
-  Apps Script (`submit.php`, `apps-script.gs`).
+  submission per 60 seconds per session) (`referral/submit.php`).
+- **Email delivery** — Form submissions are emailed to the intake address
+  (`referral/submit.php`).
 - **Referral code gate** — Dr. Clemans's patients access the site via a code
   gate ("DrClemans") that unlocks the full landing page content
-  (`index.php`).
+  (`referral/index.php`).
 - **Visit notifications** — Throttled email notifications when a visitor
   lands on a page (one per session per page), including IP, user agent, and
   referrer (`includes/mail.php`).
 - **Maintenance mode** — Configurable maintenance flag that returns 503 and
   hides the site behind a notice (`config.example.php`, all pages).
 - **Privacy policy** — GDPR-aware privacy policy page detailing what data is
-  collected and how it's used (`privacy.php`).
+  collected and how it's used (`referral/privacy.php`).
 - **SEO basics** — `robots.txt`, `sitemap.xml`, per-page meta robots, and
   semantic HTML (`robots.txt`, `sitemap.xml`, `includes/head.php`).
 - **Accessibility** — Skip links, ARIA labels, semantic HTML, and
   keyboard-navigation support (`includes/head.php`, `assets/css/styles.css`).
-- **Google Apps Script integration** — Ready-to-deploy Apps Script that
-  appends intake submissions to a Google Sheet with timestamp, name, email,
-  message, and variant (`apps-script.gs`).
 
 ## Technical Differentiators
 
@@ -54,8 +50,8 @@ A/B testing, intake forms, and Google Sheets integration.
 - **Server-side A/B testing** — Variant selection happens server-side with
   cookie persistence, so the variant is consistent across visits and
   page loads. No JavaScript required for variant assignment.
-- **Dual-channel intake** — Submissions go to both email and Google Sheets,
-  providing redundancy and a structured record without a database.
+- **Simple intake** — Submissions go directly to email, providing a durable
+  record without a database.
 - **Security by default** — CSRF tokens, honeypot fields, rate limiting, and
   `.htaccess` rules that deny access to config and includes.
 - **Referral code gate** — A simple session-based access code gate controls
@@ -70,9 +66,8 @@ A/B testing, intake forms, and Google Sheets integration.
 - **A/B testing landing page copy** — The coach tests whether "somatic
   practice" or "mind/body" framing resonates more with visitors, with
   variant tracked through to the submission.
-- **Intake pipeline** — Submissions are emailed to the coach and logged in
-  Google Sheets for follow-up tracking, with variant data for analyzing
-  which copy converts better.
+- **Intake pipeline** — Submissions are emailed to the coach with variant
+  data for analyzing which copy converts better.
 
 ## Benefits / Value Proposition
 
@@ -81,8 +76,8 @@ A/B testing, intake forms, and Google Sheets integration.
 - **Data-driven copy optimization** — Server-side A/B testing with variant
   tracking through to submission lets the coach optimize messaging without
   third-party tools.
-- **Redundant intake pipeline** — Email + Google Sheets dual delivery
-  ensures no submission is lost, even if one channel fails.
+- **Simple intake pipeline** — Email delivery keeps the intake path small
+  and avoids a database or third-party service.
 - **Referral-gated access** — The access code gate ensures only referred
   patients see the full content, maintaining a controlled intake flow.
 - **Privacy-conscious** — CSRF, honeypot, rate limiting, and a clear privacy
@@ -95,15 +90,15 @@ A/B testing, intake forms, and Google Sheets integration.
 | Frontend | PHP 7.4+ (plain PHP, no framework) |
 | Styling | Single CSS file (`assets/css/styles.css`) |
 | A/B testing | Server-side PHP with cookie persistence |
-| Forms | PHP `mail()` + Google Apps Script webhook |
-| Data storage | Google Sheets (via Apps Script) |
+| Forms | PHP `mail()` |
+| Data storage | Intake email records |
 | Security | CSRF tokens, honeypot, rate limiting, `.htaccess` |
 | SEO | `robots.txt`, `sitemap.xml`, per-page meta robots |
 | Hosting | Any PHP 7.4+ host (shared hosting compatible) |
 
 ## Known Limitations
 
-- **No database** — All state is in sessions, cookies, and Google Sheets.
+- **No database** — All state is in sessions, cookies, and email records.
   No local query or reporting capability.
 - **Single coach** — The site is designed for a single coaching practice
   with one intake email address.
@@ -111,8 +106,8 @@ A/B testing, intake forms, and Google Sheets integration.
   flag, not a real auth system. It's not secure against determined access.
 - **No analytics** — Visit notifications are emailed but there's no
   analytics dashboard or conversion tracking built in.
-- **A/B test reporting is manual** — Variant is tracked in the Sheet, but
-  there's no built-in reporting to compare conversion rates between
+- **A/B test reporting is manual** — Variant is tracked in the intake email,
+  but there's no built-in reporting to compare conversion rates between
   variants.
 - **PHP `mail()` dependency** — Relies on the host's `mail()` function,
   which may be restricted on some shared hosts.

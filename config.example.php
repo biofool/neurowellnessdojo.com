@@ -13,12 +13,8 @@ return [
     'mail_from' => 'noreply@neurowellnessdojo.com',
     'mail_from_name' => 'Neuro Wellness Dojo',
 
-    // Google Apps Script web app URL for writing intake submissions to a Sheet.
-    // Setup instructions are in README.md. Leave empty to skip Sheet logging.
-    'sheets_webhook_url' => '',
-
-    // Site URL (used for absolute links in emails). No trailing slash.
-    'site_url' => 'https://neurowellnessdojo.com',
+    // Referral site URL (used for absolute links in emails). No trailing slash.
+    'site_url' => 'https://neurowellnessdojo.com/referral',
 
     // A/B test variant cookie name and lifetime (in seconds).
     'variant_cookie' => 'nwd_variant',

@@ -2,8 +2,8 @@
 declare(strict_types=1);
 
 $current_page = 'contact';
-$config = require __DIR__ . '/config.php';
-require __DIR__ . '/includes/mail.php';
+$config = require dirname(__DIR__) . '/config.php';
+require dirname(__DIR__) . '/includes/mail.php';
 nwd_notify_visit($config, 'contact');
 
 if (!empty($config['maintenance'])) {
@@ -12,13 +12,13 @@ if (!empty($config['maintenance'])) {
     exit;
 }
 
-require __DIR__ . '/includes/variant.php';
+require dirname(__DIR__) . '/includes/variant.php';
 
 $variant = nwd_variant($config);
 $t = nwd_terms($variant);
 
 $page_title = 'Contact — Neuro Wellness Dojo';
-include __DIR__ . '/includes/head.php';
+include dirname(__DIR__) . '/includes/head.php';
 ?>
 
 <div class="container">
@@ -33,7 +33,7 @@ include __DIR__ . '/includes/head.php';
     <h2>Request your free session</h2>
     <p>Three things, all that's needed.</p>
 
-    <form action="/submit.php" method="post" novalidate>
+    <form action="/referral/submit.php" method="post" novalidate>
       <input type="hidden" name="csrf" value="<?= htmlspecialchars($_SESSION['csrf'], ENT_QUOTES, 'UTF-8') ?>">
       <input type="hidden" name="variant" value="<?= htmlspecialchars($variant, ENT_QUOTES, 'UTF-8') ?>">
 
@@ -72,4 +72,4 @@ include __DIR__ . '/includes/head.php';
 </article>
 </div>
 
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php include dirname(__DIR__) . '/includes/footer.php'; ?>

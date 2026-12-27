@@ -1,7 +1,7 @@
 <?php
 $current_page = 'privacy';
 $page_title = 'Privacy Policy — Neuro Wellness Dojo';
-include __DIR__ . '/includes/head.php';
+include dirname(__DIR__) . '/includes/head.php';
 ?>
 
 <div class="container">
@@ -34,7 +34,7 @@ include __DIR__ . '/includes/head.php';
   <p>That's the entire list.</p>
 
   <h2>How we store it</h2>
-  <p>Intake form submissions are sent by email to Kenneth Kron and stored in a private Google Sheet accessible only to Kenneth. The Sheet is not shared with anyone, including collaborators, contractors, or family members.</p>
+  <p>Intake form submissions are sent by email to Kenneth Kron and stored in his private email records. They are not shared with anyone, including collaborators, contractors, or family members.</p>
 
   <h2>Who we share it with &mdash; the guarantee</h2>
   <p>We do not share, sell, rent, or trade your information to anyone, ever. This is an absolute commitment, not a policy we reserve the right to change without notice.</p>
@@ -77,9 +77,9 @@ include __DIR__ . '/includes/head.php';
   Neuro Wellness Dojo<br>
   <a href="mailto:coach@neurowellnessdojo.com">coach@neurowellnessdojo.com</a></p>
 
-  <p class="back"><a href="/">Back to start</a></p>
+  <p class="back"><a href="/referral/">Back to start</a></p>
 
 </article>
 </div>
 
-<?php include __DIR__ . '/includes/footer.php'; ?>
+<?php include dirname(__DIR__) . '/includes/footer.php'; ?>

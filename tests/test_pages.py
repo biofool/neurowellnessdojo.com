@@ -50,22 +50,28 @@ def csrf_from(html: str) -> str | None:
 # Page rendering
 # ---------------------------------------------------------------------------
 
+def test_root_redirects_to_referral():
+    r = requests.get(f"{BASE}/", allow_redirects=False)
+    assert r.status_code == 302
+    assert r.headers.get("Location") == "/referral/"
+
+
 def test_home_200():
-    r = requests.get(f"{BASE}/")
+    r = requests.get(f"{BASE}/referral/")
     assert r.status_code == 200
     assert not has_php_errors(r.text)
     assert "Neuro Wellness Dojo" in r.text
 
 
 def test_home_shows_code_gate_when_locked():
-    r = requests.get(f"{BASE}/")
+    r = requests.get(f"{BASE}/referral/")
     assert "access_code" in r.text
     assert "Referral code" in r.text
 
 
 def test_home_unlocks_with_correct_code():
     s = requests.Session()
-    r = s.post(f"{BASE}/", data={"access_code": "DrClemans"})
+    r = s.post(f"{BASE}/referral/", data={"access_code": "DrClemans"})
     assert r.status_code == 200
     assert not has_php_errors(r.text)
     assert "Request your free session" in r.text
@@ -73,57 +79,57 @@ def test_home_unlocks_with_correct_code():
 
 def test_home_shows_error_on_wrong_code():
     s = requests.Session()
-    r = s.post(f"{BASE}/", data={"access_code": "wrong"})
+    r = s.post(f"{BASE}/referral/", data={"access_code": "wrong"})
     assert r.status_code == 200
     assert "wasn't recognized" in r.text
 
 
 def test_contact_200():
-    r = requests.get(f"{BASE}/contact.php")
+    r = requests.get(f"{BASE}/referral/contact.php")
     assert r.status_code == 200
     assert not has_php_errors(r.text)
     assert "Contact" in r.text
 
 
 def test_contact_has_intake_form():
-    r = requests.get(f"{BASE}/contact.php")
+    r = requests.get(f"{BASE}/referral/contact.php")
     assert 'name="name"' in r.text
     assert 'name="email"' in r.text
     assert 'name="csrf"' in r.text
 
 
 def test_privacy_200():
-    r = requests.get(f"{BASE}/privacy.php")
+    r = requests.get(f"{BASE}/referral/privacy.php")
     assert r.status_code == 200
     assert not has_php_errors(r.text)
     assert "Privacy" in r.text
 
 
 def test_thankyou_200():
-    r = requests.get(f"{BASE}/thank-you.php")
+    r = requests.get(f"{BASE}/referral/thank-you.php")
     assert r.status_code == 200
     assert not has_php_errors(r.text)
     assert "Thanks" in r.text
 
 
 def test_404_page_returns_404():
-    r = requests.get(f"{BASE}/404.php")
+    r = requests.get(f"{BASE}/referral/404.php")
     assert r.status_code == 404
     assert not has_php_errors(r.text)
     assert "Page not found" in r.text
 
 
 # ---------------------------------------------------------------------------
-# submit.php security
+# referral/submit.php security
 # ---------------------------------------------------------------------------
 
 def test_submit_rejects_get():
-    r = requests.get(f"{BASE}/submit.php")
+    r = requests.get(f"{BASE}/referral/submit.php")
     assert r.status_code == 405
 
 
 def test_submit_rejects_missing_csrf():
-    r = requests.post(f"{BASE}/submit.php", data={
+    r = requests.post(f"{BASE}/referral/submit.php", data={
         "name": "Test",
         "email": "test@example.com",
         "variant": "A",
@@ -132,7 +138,7 @@ def test_submit_rejects_missing_csrf():
 
 
 def test_submit_rejects_wrong_csrf():
-    r = requests.post(f"{BASE}/submit.php", data={
+    r = requests.post(f"{BASE}/referral/submit.php", data={
         "csrf": "deadbeef00000000",
         "name": "Test",
         "email": "test@example.com",
@@ -143,10 +149,10 @@ def test_submit_rejects_wrong_csrf():
 
 def test_honeypot_gives_silent_redirect():
     s = requests.Session()
-    page = s.get(f"{BASE}/contact.php")
+    page = s.get(f"{BASE}/referral/contact.php")
     csrf = csrf_from(page.text)
     assert csrf is not None, "No CSRF token found on contact page"
-    r = s.post(f"{BASE}/submit.php", data={
+    r = s.post(f"{BASE}/referral/submit.php", data={
         "csrf": csrf,
         "name": "Bot",
         "email": "bot@example.com",
@@ -154,4 +160,4 @@ def test_honeypot_gives_silent_redirect():
         "website": "http://spam.com",  # honeypot field filled
     }, allow_redirects=False)
     assert r.status_code == 302
-    assert "/thank-you.php" in r.headers.get("Location", "")
+    assert r.headers.get("Location") == "/referral/thank-you.php"

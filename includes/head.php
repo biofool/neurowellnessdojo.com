@@ -24,12 +24,12 @@ if (empty($_SESSION['csrf'])) {
 <header role="banner">
     <div class="container">
         <div class="header-content">
-            <a href="/" class="logo" aria-label="Neuro Wellness Dojo Home">Neuro Wellness Dojo</a>
+            <a href="/referral/" class="logo" aria-label="Neuro Wellness Dojo Home">Neuro Wellness Dojo</a>
             <nav aria-label="Main navigation">
                 <ul class="nav-links">
-                    <li><a href="/"<?= $current_page === 'home' ? ' aria-current="page"' : '' ?>>Home</a></li>
-                    <li><a href="/contact.php"<?= $current_page === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a></li>
-                    <li><a href="/privacy.php"<?= $current_page === 'privacy' ? ' aria-current="page"' : '' ?>>Privacy</a></li>
+                    <li><a href="/referral/"<?= $current_page === 'home' ? ' aria-current="page"' : '' ?>>Home</a></li>
+                    <li><a href="/referral/contact.php"<?= $current_page === 'contact' ? ' aria-current="page"' : '' ?>>Contact</a></li>
+                    <li><a href="/referral/privacy.php"<?= $current_page === 'privacy' ? ' aria-current="page"' : '' ?>>Privacy</a></li>
                 </ul>
             </nav>
         </div>
