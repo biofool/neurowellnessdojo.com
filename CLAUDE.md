@@ -2,6 +2,27 @@
 
 # CLAUDE.md
 
+## Checkout paths
+
+Sibling checkout references use PROJECTS_ROOT. Set it to the directory
+containing the repositories before using the commands below. The default is
+the projects directory in your home folder. Bash and Git Bash examples use
+$PROJECTS_ROOT. In PowerShell, use $env:PROJECTS_ROOT and Join-Path.
+
+Bash or Git Bash
+
+~~~bash
+export PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/projects}"
+git -C "$PROJECTS_ROOT/CloudManagement" status -sb
+~~~
+
+PowerShell
+
+~~~powershell
+if (-not $env:PROJECTS_ROOT) { $env:PROJECTS_ROOT = Join-Path $HOME 'projects' }
+git -C (Join-Path $env:PROJECTS_ROOT 'CloudManagement') status -sb
+~~~
+
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## Stack
@@ -14,7 +35,7 @@ Plain PHP 7.4+ landing page — no build step, no npm, no framework. Single mono
 ./sync.sh --remote peec.biz
 ```
 
-`sync.sh` auto-detects the site name from its directory (`SITE_NAME`) and sets all remote paths accordingly — works for any site in `~/projects/<domain>/`. Uses `~/.ssh/quantumaikido_ed25519`.
+`sync.sh` auto-detects the site name from its directory (`SITE_NAME`) and sets all remote paths accordingly — works for any site in `$PROJECTS_ROOT/<domain>/`. Uses `~/.ssh/quantumaikido_ed25519`.
 
 ## Configuration
 

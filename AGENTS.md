@@ -2,6 +2,27 @@
 
 # AGENTS.md — Global Rules for AI Agents
 
+## Checkout paths
+
+Sibling checkout references use PROJECTS_ROOT. Set it to the directory
+containing the repositories before using the commands below. The default is
+the projects directory in your home folder. Bash and Git Bash examples use
+$PROJECTS_ROOT. In PowerShell, use $env:PROJECTS_ROOT and Join-Path.
+
+Bash or Git Bash
+
+~~~bash
+export PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/projects}"
+git -C "$PROJECTS_ROOT/CloudManagement" status -sb
+~~~
+
+PowerShell
+
+~~~powershell
+if (-not $env:PROJECTS_ROOT) { $env:PROJECTS_ROOT = Join-Path $HOME 'projects' }
+git -C (Join-Path $env:PROJECTS_ROOT 'CloudManagement') status -sb
+~~~
+
 These rules apply to **every** project cloned from this template. They are
 cross-project conventions distilled from the biofool project portfolio.
 Project-specific guidance belongs in `CLAUDE.md` (or a project-specific
@@ -146,8 +167,8 @@ coaching system: `quantumaikido.com` frontend + `AIRichardMoon` backend). If
 this project is part of such a pair, document the sister repo here and the
 coordination rule (e.g. "auth changes MUST update both PRDs and deploy both
 repos together"). Mismatched frontend/backend versions break the flow. See
-`~/projects/quantumaikido.com/web/AGENTS.md` and
-`~/projects/AIRichardMoon/AGENTS.md` for the canonical example.
+`$PROJECTS_ROOT/quantumaikido.com/web/AGENTS.md` and
+`$PROJECTS_ROOT/AIRichardMoon/AGENTS.md` for the canonical example.
 
 ## Skills
 
