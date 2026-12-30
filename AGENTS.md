@@ -147,7 +147,7 @@ this project is part of such a pair, document the sister repo here and the
 coordination rule (e.g. "auth changes MUST update both PRDs and deploy both
 repos together"). Mismatched frontend/backend versions break the flow. See
 `~/projects/quantumaikido.com/web/AGENTS.md` and
-`~/projects/AIRichardMoon/AGENTS.md` for the canonical example.
+`~/projects/kkron/AIRichardMoon/AGENTS.md` for the canonical example.
 
 ## Skills
 
