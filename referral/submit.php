@@ -37,7 +37,9 @@ $name     = trim((string)($_POST['name']     ?? ''));
 $email    = trim((string)($_POST['email']    ?? ''));
 $message  = trim((string)($_POST['message']  ?? ''));
 $variant  = (string)($_POST['variant']  ?? '');
-$referral = trim((string)($_POST['referral'] ?? ''));
+// Referral source comes from the unlocked session, never from POST —
+// a visitor must not be able to invent one (#20).
+$referral = trim((string)($_SESSION['referral_source'] ?? ''));
 $variant  = in_array($variant, ['A', 'B'], true) ? $variant : 'unknown';
 $referral = preg_replace('/[^A-Za-z0-9_\-]/', '', $referral);
 

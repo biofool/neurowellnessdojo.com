@@ -23,11 +23,17 @@ PHP_ERROR_MARKERS = ("Fatal error", "Parse error", "Warning:", "Notice:", "Depre
 
 
 @pytest.fixture(scope="session", autouse=True)
-def php_server():
+def php_server(tmp_path_factory):
+    capture = tmp_path_factory.mktemp("mail") / "captured.txt"
+    capture.touch()
+    globals()["_MAIL_CAPTURE"] = capture
+    env = dict(os.environ, NWD_MAIL_CAPTURE=str(capture))
+    sendmail = os.path.join(os.path.dirname(os.path.abspath(__file__)), "capture_sendmail.sh")
     proc = subprocess.Popen(
-        ["php", "-S", f"localhost:{PORT}", "-t", SITE_ROOT],
+        ["php", "-d", f"sendmail_path={sendmail}", "-S", f"localhost:{PORT}", "-t", SITE_ROOT],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
+        env=env,
     )
     time.sleep(0.8)
     if proc.poll() is not None:
@@ -161,3 +167,67 @@ def test_honeypot_gives_silent_redirect():
     }, allow_redirects=False)
     assert r.status_code == 302
     assert r.headers.get("Location") == "/referral/thank-you.php"
+
+
+# ---------------------------------------------------------------------------
+# Referral source in the intake email (#20)
+# ---------------------------------------------------------------------------
+
+def _submit_intake(s: requests.Session, csrf: str):
+    return s.post(f"{BASE}/referral/submit.php", data={
+        "csrf": csrf,
+        "name": "Test Patient",
+        "email": "patient@example.com",
+        "variant": "A",
+        "message": "Trying the referral test.",
+    }, allow_redirects=False)
+
+
+def _new_mail(before: str) -> str:
+    """Mail captured after `before` was read."""
+    return globals()["_MAIL_CAPTURE"].read_text()[len(before):]
+
+
+def _read_capture() -> str:
+    return globals()["_MAIL_CAPTURE"].read_text()
+
+
+def test_unlocked_intake_email_has_referral_source():
+    s = requests.Session()
+    s.post(f"{BASE}/referral/", data={"access_code": "DrClemans"})
+    page = s.get(f"{BASE}/referral/")
+    csrf = csrf_from(page.text)
+    assert csrf is not None
+    before = _read_capture()
+    r = _submit_intake(s, csrf)
+    assert r.status_code == 302, f"expected thank-you redirect, got {r.status_code}: {r.text[:200]}"
+    assert "Referral: clemans" in _new_mail(before)
+
+
+def test_plain_intake_email_has_no_referral_line():
+    s = requests.Session()
+    page = s.get(f"{BASE}/referral/contact.php")
+    csrf = csrf_from(page.text)
+    assert csrf is not None
+    before = _read_capture()
+    r = _submit_intake(s, csrf)
+    assert r.status_code == 302, f"expected thank-you redirect, got {r.status_code}: {r.text[:200]}"
+    assert "Referral:" not in _new_mail(before)
+
+
+def test_posted_referral_field_is_ignored():
+    # A visitor must not invent a referral source through the form (#20).
+    s = requests.Session()
+    page = s.get(f"{BASE}/referral/contact.php")
+    csrf = csrf_from(page.text)
+    assert csrf is not None
+    before = _read_capture()
+    r = s.post(f"{BASE}/referral/submit.php", data={
+        "csrf": csrf,
+        "name": "Test Patient",
+        "email": "patient@example.com",
+        "variant": "A",
+        "referral": "forged-value",
+    }, allow_redirects=False)
+    assert r.status_code == 302
+    assert "Referral:" not in _new_mail(before)

@@ -21,6 +21,9 @@ $code_error = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['access_code'])) {
     if (strcasecmp($_POST['access_code'], 'DrClemans') === 0) {
         $_SESSION['clemans_unlocked'] = true;
+        // The unlock code IS the referral source — the server, not the
+        // form, attests it (#20: no form ever sent a referral field).
+        $_SESSION['referral_source'] = 'clemans';
     } else {
         $code_error = true;
     }
