@@ -13,6 +13,10 @@ RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 # Block direct access to includes/ (DirectoryMatch is invalid in .htaccess).
 RewriteRule ^includes/ - [F,L]
 
+# Printed referral cards point at /KC-dds-ref/ — the page was removed but
+# cards are still in the wild (#348). Send them to the live referral flow.
+RewriteRule ^KC-dds-ref/?$ /referral/ [R=301,L]
+
 # Modern 404 routing
 ErrorDocument 404 /referral/404.php
 RewriteEngine On
