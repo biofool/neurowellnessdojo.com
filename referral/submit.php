@@ -75,7 +75,7 @@ $extraHeaders = ['Reply-To: ' . $email];
 $sent = nwd_send_mail($config, $config['intake_email'], $subject, $body, $extraHeaders);
 
 if (!$sent) {
-    error_log('nwd: intake mail() failed for submission from ' . $email);
+    error_log('nwd: intake mail() failed for a submission');
     http_response_code(500);
     echo "Something went wrong on our end and your message was not sent. Nothing was recorded. Please try again in a few minutes, or email us directly from the <a href='/referral/contact.php'>contact page</a>.";
     exit;

@@ -48,7 +48,8 @@ include dirname(__DIR__) . '/includes/head.php';
   <p>The only exception is a legal one we cannot override: if a court orders us to produce records, we are required to comply. We have never received such an order and do not expect to.</p>
 
   <h2>Cookies</h2>
-  <p>This site uses one cookie. It records which version of a single page (A or B) you saw, so that if you return, you see the same version. It contains no personal information, is not transmitted to any third party, and exists solely to keep your experience consistent across visits. You can delete it any time from your browser settings.</p>
+  <p>This site uses two cookies. One records which version of a single page (A or B) you saw, so that if you return, you see the same version. The other is a standard PHP session cookie (PHPSESSID) that keeps the intake form's security token valid while you fill it in; it expires when you close the browser. Neither contains personal information, neither is transmitted to any third party, and you can delete them any time from your browser settings.</p>
+  <p>If the server fails to send your message, the failure is logged without your email address, and nothing you typed is stored. The site can optionally notify the operator when a page is visited; that notification is currently off, and this policy will be updated before it is turned on.</p>
 
   <h2>Your rights (California residents &mdash; CCPA / CPRA)</h2>
   <p>You have the right to:</p>
