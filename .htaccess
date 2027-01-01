@@ -15,14 +15,15 @@ RewriteRule ^includes/ - [F,L]
 
 # Printed referral cards point at /KC-dds-ref/ — the page was removed but
 # cards are still in the wild (#348). Send them to the live referral flow.
-RewriteRule ^KC-dds-ref/?$ /referral/ [R=301,L]
+RewriteRule ^KC-dds-ref/?$ referral/ [R=301,L]
 
 # Modern 404 routing
-ErrorDocument 404 /referral/404.php
+# root-absolute because Apache requires it; matches the peec.biz deploy subpath
+ErrorDocument 404 /neurowellnessdojo.com/referral/404.php
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
-RewriteRule . /referral/404.php [L]
+RewriteRule . referral/404.php [L]
 
 # Sensible defaults
 Options -Indexes
